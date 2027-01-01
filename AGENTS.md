@@ -27,6 +27,7 @@ Decisions come from Paolo only. Never present a proposal as a decision, and labe
 | License: GPL-3.0-or-later | Decided |
 | libadwaita for the interface | Preferred, not confirmed |
 | Tone mapping: renderer A (asymmetric sigmoid) or B (perceptual, JMh) | To be prototyped and compared |
+| The tone mapper's white and black are calibrated on the display first; adapting the image to paper comes later, in a separate soft-proofing module | Decided |
 | Working colour space (Rec.2020, ACEScg, other); tone curve axis (Y or L\*) | Open |
 | Demosaicing and denoising algorithms | Open |
 | MVP details beyond the core functions above, milestone order, process isolation, MCP permission model | Drafts, not approved |
@@ -107,7 +108,7 @@ Encode contracts in types and validate once, at the trust boundary. Do not repea
 - Follow the operation order of the DNG/DCP specification. Check the specification, not memory.
 - Renderers A and B are alternatives. Never chain them.
 - Tone curves must be monotonic, continuous and stable at the extremes. Define the handling of NaN, infinity, zero and negative input, and test it.
-- Keep internal rendering, monitor display and print preparation distinct.
+- Keep internal rendering, monitor display and print preparation distinct. The tone mapper targets the calibrated display; paper white and black belong to the soft-proofing module.
 - Validate an algorithm on the CPU first. GPU code comes afterwards, and must match the CPU reference within a documented tolerance.
 
 ## Protecting photographs

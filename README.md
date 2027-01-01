@@ -15,7 +15,8 @@ rendering and fine-art printing as its priorities.
 - Aim for soft highlights, deep but readable shadows, rich midtones and
   controlled saturation.
 - Treat the print as a first-class result, with ICC colour management and soft
-  proofing.
+  proofing. The tone mapper is calibrated on the display first; a later
+  soft-proofing module adapts the image to the paper.
 
 ## Core principles
 
