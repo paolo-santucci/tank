@@ -59,8 +59,8 @@ Develop workspaces.
 | Working colour space | Rec.2020, ACEScg | Under evaluation |
 | Tone mapping | Asymmetric sigmoid, perceptual (JMh) | Two alternatives to prototype and compare |
 
-The initial RAW formats are ORF, DNG (Apple ProRAW included) and ARW. Tank will
-also support Sigma X3F (Foveon) and monochrome RAW files. The reference camera
+The initial RAW formats are ORF, DNG (Apple ProRAW included) and ARW. The MVP
+also supports Sigma X3F (Foveon) and monochrome RAW files. The reference camera
 is the Olympus E-M1 Mark III.
 
 ## License

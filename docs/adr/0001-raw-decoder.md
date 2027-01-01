@@ -5,7 +5,7 @@
 
 ## Context
 
-Tank needs a decoder that is independent from the rest of the pipeline. Besides ORF, DNG and ARW, Paolo wants Apple ProRAW, Sigma X3F (Foveon) and monochrome RAW files.
+Tank needs a decoder that is independent from the rest of the pipeline. Besides ORF, DNG and ARW, Paolo wants Apple ProRAW, Sigma X3F (Foveon) and monochrome RAW files, all in the MVP.
 
 ## Decision
 
@@ -32,4 +32,4 @@ FlashRaw also decodes single regions and limits allocations on malformed files. 
 
 ## Validation
 
-Before integration, compare the two decoders sample by sample on E-M1 Mark III ORF files, and on ARW, ProRAW and monochrome samples. Check black and white levels, crops and white balance too. X3F needs another reference.
+Before integration, compare the two decoders sample by sample on E-M1 Mark III ORF files, and on ARW, ProRAW and monochrome samples. Check black and white levels, crops and white balance too. X3F needs another reference, which must be found before its milestone.
