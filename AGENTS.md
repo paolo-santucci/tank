@@ -13,7 +13,8 @@ Decisions come from Paolo only. Never present a proposal as a decision, and labe
 | Rust; Vulkan Compute; scene-referred, linear floating-point RGB pipeline | Decided |
 | Native DCP support, with Cobalt profiles as reference; LittleCMS 2 as the ICC reference | Decided |
 | ORF, DNG (Apple ProRAW included) and ARW first; Olympus E-M1 Mark III as reference camera | Decided |
-| The MVP also supports Sigma X3F (Foveon) and monochrome RAW files | Decided |
+| The MVP also supports Sigma X3F (Foveon) and monochrome RAW files, and can develop an X3F as monochrome from its sensor layers | Decided |
+| Sigma X3I files (seven X3F exposures in one file) | Possible evolution after the MVP |
 | RAW decoder: FlashRaw first, Rawler as the backup ([ADR 0001](docs/adr/0001-raw-decoder.md)) | Decided |
 | Camera colour: Rawler's matrices by default, replaceable with a DCP supplied by the user, whose tone curve is ignored unless the user enables it ([ADR 0002](docs/adr/0002-camera-colour.md)) | Decided |
 | Manual exposure; local processing optional and off by default | Decided |

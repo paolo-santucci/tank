@@ -25,6 +25,8 @@ FlashRaw also decodes single regions and limits allocations on malformed files. 
 
 ## Consequences
 
+- Tank can develop an X3F as monochrome: FlashRaw gives the three sensor layers before any colour conversion, and Tank combines them. How to weigh the layers is open; a plain sum is the first candidate. SIGMA Photo Pro's monochrome mode is a visual reference only, because Sigma does not document its method.
+- X3I files are not supported. They hold seven X3F exposures, and FlashRaw accepts only the X3F signature. Paolo left them as a possible evolution after the MVP.
 - X3F has no backup: Rawler recognises the format but does not decode it.
 - FlashRaw is young and mostly written by one person. Pin its version, and never let its types cross the decoder interface.
 - The pipeline must accept mosaic, linear RGB, three-layer and single-channel data.
