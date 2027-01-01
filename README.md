@@ -54,12 +54,14 @@ Develop workspaces.
 | GPU acceleration | Vulkan Compute | Decided |
 | ICC colour management | LittleCMS 2 | Initial reference |
 | User interface | libadwaita | Preferred, under evaluation |
-| RAW decoding | FlashRaw, Rawler, LibRaw | Under evaluation |
+| RAW decoding | FlashRaw, with Rawler as the backup | Decided |
+| Camera colour | Rawler's matrices, replaceable with the user's DCP profiles | Decided |
 | Working colour space | Rec.2020, ACEScg | Under evaluation |
 | Tone mapping | Asymmetric sigmoid, perceptual (JMh) | Two alternatives to prototype and compare |
 
-The initial RAW formats are ORF, DNG and ARW. The reference camera is the
-Olympus E-M1 Mark III.
+The initial RAW formats are ORF, DNG (Apple ProRAW included) and ARW. Tank will
+also support Sigma X3F (Foveon) and monochrome RAW files. The reference camera
+is the Olympus E-M1 Mark III.
 
 ## License
 

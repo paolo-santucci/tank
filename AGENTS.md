@@ -12,7 +12,10 @@ Decisions come from Paolo only. Never present a proposal as a decision, and labe
 | --- | --- |
 | Rust; Vulkan Compute; scene-referred, linear floating-point RGB pipeline | Decided |
 | Native DCP support, with Cobalt profiles as reference; LittleCMS 2 as the ICC reference | Decided |
-| ORF, DNG and ARW first; Olympus E-M1 Mark III as reference camera | Decided |
+| ORF, DNG (Apple ProRAW included) and ARW first; Olympus E-M1 Mark III as reference camera | Decided |
+| Sigma X3F (Foveon) and monochrome RAW files are supported | Decided; milestone open |
+| RAW decoder: FlashRaw first, Rawler as the backup ([ADR 0001](docs/adr/0001-raw-decoder.md)) | Decided |
+| Camera colour: Rawler's matrices by default, replaceable with a DCP supplied by the user, whose tone curve is ignored unless the user enables it ([ADR 0002](docs/adr/0002-camera-colour.md)) | Decided |
 | Manual exposure; local processing optional and off by default | Decided |
 | Incremental milestones separated by a test phase; MVP limited to core DAM and Develop features | Decided |
 | DAM core functions: move and rename files, add to and remove from the library, delete from disk through the trash, read EXIF, read and write XMP files, directory tree, grid and single-image views | Decided |
@@ -22,7 +25,6 @@ Decisions come from Paolo only. Never present a proposal as a decision, and labe
 | After the MVP, as separate modules: rating, tags, pick and reject, filters and search, denoising, sharpening, lens correction, crop, copying adjustments, histogram, before/after comparison | Decided |
 | License: GPL-3.0-or-later | Decided |
 | libadwaita for the interface | Preferred, not confirmed |
-| RAW decoder: FlashRaw (first candidate), Rawler, LibRaw | To be evaluated |
 | Tone mapping: renderer A (asymmetric sigmoid) or B (perceptual, JMh) | To be prototyped and compared |
 | Working colour space (Rec.2020, ACEScg, other); tone curve axis (Y or L\*) | Open |
 | Demosaicing and denoising algorithms | Open |
@@ -99,6 +101,8 @@ Encode contracts in types and validate once, at the trust boundary. Do not repea
 - Data stays scene-linear floating point until the tone renderer. Do not clip early; negative and above-one values are legitimate until a documented stage handles them.
 - State the colour space, white point, encoding and units of every image buffer at module interfaces.
 - Keep colour processing separate from tonal rendering. Do not assume that a profile's colour is independent of its tone curve: this must be verified by experiment.
+- Ignore the tone curve of a DCP unless the user enables it.
+- Do not assume a Bayer mosaic or three colour channels. Monochrome files skip demosaicing, white balance and camera colour; linear DNG files such as ProRAW skip demosaicing; Foveon files have three stacked layers.
 - Follow the operation order of the DNG/DCP specification. Check the specification, not memory.
 - Renderers A and B are alternatives. Never chain them.
 - Tone curves must be monotonic, continuous and stable at the extremes. Define the handling of NaN, infinity, zero and negative input, and test it.
