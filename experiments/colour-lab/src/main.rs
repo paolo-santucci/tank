@@ -34,7 +34,7 @@ const USAGE: &str = "usage:
   colour-lab profiles <file.dcp>...     measure LookTable and curve of DCP profiles
   colour-lab develop <raw> <folder> [--ev N|auto] [--contrast N] [--limit N] [--fade N]
                      [--saturation N] [--hue-shift N] [--dcp file] [--no-look] [--size N] [--match] [--white EV]
-                     [--bleach no|low|medium|high|extra] [--preservation N] [--landing N]
+                     [--bleach no|low|medium|high|extra] [--preservation N] [--landing N] [--toe N]
                                         render a RAW file with every candidate";
 
 /// Shipped variant and hue control of filmic v8, as the manual of Ansel states them.
@@ -124,6 +124,7 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
     let (mut bleach, mut preservation) = FILMIC;
     let mut white = None;
     let mut landing = 0.0;
+    let mut toe = CurveParams::default().toe;
     let mut rest = options.iter();
     while let Some(option) = rest.next() {
         let mut value = || rest.next().ok_or(format!("{option} needs a value"));
@@ -149,6 +150,7 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
             "--bleach" => bleach = Bleach::parse(value()?).ok_or(USAGE)?,
             "--preservation" => preservation = number(value()?)?,
             "--landing" => landing = number(value()?)?,
+            "--toe" => toe = number(value()?)?,
             "--match" => matched = true,
             _ => return Err(USAGE.into()),
         }
@@ -158,10 +160,12 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
         && (0.0..=3.0).contains(&treatment.saturation)
         && (0.0..=1.0).contains(&treatment.hue_shift)
         && (0.0..=1.0).contains(&landing)
+        && toe > 1.0
+        && toe <= 5.0
         && (-1.0..=1.0).contains(&preservation);
     if !in_range || ev.is_some_and(|v| !v.is_finite()) || white.is_some_and(|v| !v.is_finite()) {
         return Err(
-            "--limit starts at 1, --fade goes from 0 to 1, --saturation from 0 to 3, --hue-shift from 0 to 1, --landing from 0 to 1, --preservation from -1 to 1, --ev is a number or auto".into(),
+            "--limit starts at 1, --fade goes from 0 to 1, --saturation from 0 to 3, --hue-shift from 0 to 1, --landing from 0 to 1, --toe above 1 and up to 5, --preservation from -1 to 1, --ev is a number or auto".into(),
         );
     }
     let camera = raw::read(file)?.reduce(size);
@@ -197,6 +201,7 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
         black_ev,
         white_ev,
         landing,
+        toe,
         ..CurveParams::default()
     };
     let most = Curve::largest_landing(Axis::Lightness, &params);

@@ -58,6 +58,10 @@ Both use the same curve and the same soft gamut limit. Only the colour model dif
   v8 2.4. `--landing` removes the slope at white: at 1 the sun melts into the sky as in filmic
   v8, at 0.5 the disc remains with a softer edge. It needs room: at contrast 1.2, a white below
   about +3.8 EV allows only a part of it, and the program says so.
+  Paolo chose 0.5 on the sunset.
+- **Black.** With black at -5 EV and the toe exponent of 1.5, grey at -3 EV has L\* 11.1, against
+  6.1 in filmic v8. Paolo finds these shadows too open. `--toe` 2.5 gives 8.1 and 3 gives 7.1, and
+  the value at -1 EV falls by about 1 only. The contrast at middle grey does not change.
 
 - **Saturation.** A and B keep the saturation of the scene, while a curve applied to RGB
   channels raises it with contrast. Replacing such a curve with A or B makes colours duller
