@@ -34,7 +34,7 @@ const USAGE: &str = "usage:
   colour-lab profiles <file.dcp>...     measure LookTable and curve of DCP profiles
   colour-lab develop <raw> <folder> [--ev N|auto] [--contrast N] [--limit N] [--fade N]
                      [--saturation N] [--hue-shift N] [--dcp file] [--no-look] [--size N] [--match] [--white EV]
-                     [--bleach no|low|medium|high|extra] [--preservation N]
+                     [--bleach no|low|medium|high|extra] [--preservation N] [--landing N]
                                         render a RAW file with every candidate";
 
 /// Shipped variant and hue control of filmic v8, as the manual of Ansel states them.
@@ -123,6 +123,7 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
     let mut matched = false;
     let (mut bleach, mut preservation) = FILMIC;
     let mut white = None;
+    let mut landing = 0.0;
     let mut rest = options.iter();
     while let Some(option) = rest.next() {
         let mut value = || rest.next().ok_or(format!("{option} needs a value"));
@@ -147,6 +148,7 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
             "--white" => white = Some(number(value()?)?),
             "--bleach" => bleach = Bleach::parse(value()?).ok_or(USAGE)?,
             "--preservation" => preservation = number(value()?)?,
+            "--landing" => landing = number(value()?)?,
             "--match" => matched = true,
             _ => return Err(USAGE.into()),
         }
@@ -155,10 +157,11 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
         && (0.0..=1.0).contains(&treatment.highlight_fade)
         && (0.0..=3.0).contains(&treatment.saturation)
         && (0.0..=1.0).contains(&treatment.hue_shift)
+        && (0.0..=1.0).contains(&landing)
         && (-1.0..=1.0).contains(&preservation);
     if !in_range || ev.is_some_and(|v| !v.is_finite()) || white.is_some_and(|v| !v.is_finite()) {
         return Err(
-            "--limit starts at 1, --fade goes from 0 to 1, --saturation from 0 to 3, --hue-shift from 0 to 1, --preservation from -1 to 1, --ev is a number or auto".into(),
+            "--limit starts at 1, --fade goes from 0 to 1, --saturation from 0 to 3, --hue-shift from 0 to 1, --landing from 0 to 1, --preservation from -1 to 1, --ev is a number or auto".into(),
         );
     }
     let camera = raw::read(file)?.reduce(size);
@@ -189,12 +192,18 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
     println!("brightest pixel {brightest:+.1} EV");
     let white_ev = white.unwrap_or(white_ev);
     println!("black {black_ev:+.1} EV, white {white_ev:+.1} EV, contrast {contrast}");
-    let params = CurveParams {
+    let mut params = CurveParams {
         contrast,
         black_ev,
         white_ev,
+        landing,
         ..CurveParams::default()
     };
+    let most = Curve::largest_landing(Axis::Lightness, &params);
+    if landing > most {
+        println!("landing reduced to {most:.2}: white is too close for this contrast");
+        params.landing = most;
+    }
     write_all(
         &scene,
         folder,

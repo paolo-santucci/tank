@@ -52,6 +52,9 @@ pub struct CurveParams {
     /// be above 1, or the curvature jumps at grey.
     pub toe: f64,
     pub shoulder: f64,
+    /// How softly the pivot curve arrives at white, from 0 to 1. At 0 it still climbs
+    /// when it meets white, which draws an edge around the sun; at 1 it arrives flat.
+    pub landing: f64,
     /// Display luminance of middle grey and of black, relative to white.
     pub grey: f64,
     pub black: f64,
@@ -65,6 +68,7 @@ impl Default for CurveParams {
             white_ev: 4.5,
             toe: 1.5,
             shoulder: 1.5,
+            landing: 0.0,
             grey: 0.18,
             black: 0.0,
         }
@@ -82,7 +86,14 @@ pub enum CurveError {
     InvalidParameter,
 }
 
-/// One side of the pivot sigmoid: `scale * u / (1 + u^p)^(1/p)`, `u = slope * ev / scale`.
+/// Exponent of the landing. Lower starts to bend earlier; above 1 the curvature at grey
+/// stays zero.
+const LANDING_POWER: i32 = 3;
+
+/// One side of the pivot sigmoid: `scale * u / (1 + u^p)^(1/p)`, `u = slope * x / scale`.
+///
+/// `x` is the exposure, slowed down near the end: `dx / dev = 1 - landing * (ev / reach)^3`.
+/// Both steps increase and are concave, and so is the side.
 #[derive(Clone, Copy, Debug)]
 struct Side {
     slope: f64,
@@ -90,22 +101,25 @@ struct Side {
     power: f64,
     reach: f64,
     range: f64,
+    landing: f64,
 }
 
 impl Side {
     /// Solve `scale` so that the side covers exactly `range` at `reach` EV.
-    fn new(slope: f64, reach: f64, range: f64, power: f64) -> Option<Side> {
-        let ratio = slope * reach / range;
+    fn new(slope: f64, reach: f64, range: f64, power: f64, landing: f64) -> Option<Side> {
+        let travel = reach * (1.0 - landing / f64::from(LANDING_POWER + 1));
+        let ratio = slope * travel / range;
         if ratio <= 1.0 {
             return None;
         }
-        let scale = slope * reach / (ratio.powf(power) - 1.0).powf(1.0 / power);
+        let scale = slope * travel / (ratio.powf(power) - 1.0).powf(1.0 / power);
         Some(Side {
             slope,
             scale,
             power,
             reach,
             range,
+            landing,
         })
     }
 
@@ -113,7 +127,9 @@ impl Side {
         if ev >= self.reach {
             return self.range;
         }
-        let u = self.slope * ev / self.scale;
+        let slowed = self.landing * (ev / self.reach).powi(LANDING_POWER);
+        let x = ev * (1.0 - slowed / f64::from(LANDING_POWER + 1));
+        let u = self.slope * x / self.scale;
         self.scale * u / (1.0 + u.powf(self.power)).powf(1.0 / self.power)
     }
 }
@@ -145,6 +161,7 @@ impl Curve {
             && p.white_ev > 0.0
             && p.toe > 1.0
             && p.shoulder > 1.0
+            && (0.0..=1.0).contains(&p.landing)
             && p.grey > p.black
             && p.grey < 1.0
             && p.grey > 0.01
@@ -155,11 +172,12 @@ impl Curve {
         let grey = axis.value_of(p.grey);
         let unit = axis.unit_slope(p.grey);
         let (up, down) = (1.0 - grey, grey - axis.value_of(p.black));
-        let minimum = (up / (unit * p.white_ev)).max(down / (unit * -p.black_ev));
+        let minimum = (up / (unit * p.white_ev * (1.0 - p.landing / f64::from(LANDING_POWER + 1))))
+            .max(down / (unit * -p.black_ev));
         let slope = unit * p.contrast;
         let sides = (
-            Side::new(slope, -p.black_ev, down, p.toe),
-            Side::new(slope, p.white_ev, up, p.shoulder),
+            Side::new(slope, -p.black_ev, down, p.toe, 0.0),
+            Side::new(slope, p.white_ev, up, p.shoulder, p.landing),
         );
         let (Some(toe), Some(shoulder)) = sides else {
             return Err(CurveError::ContrastTooLow { minimum });
@@ -170,6 +188,14 @@ impl Curve {
             shoulder: PivotSide(shoulder),
             grey,
         })
+    }
+
+    /// Largest landing that the contrast of `p` allows: bending more needs more slope.
+    pub fn largest_landing(axis: Axis, p: &CurveParams) -> f64 {
+        const MARGIN: f64 = 1.02;
+        let travel = (1.0 - axis.value_of(p.grey)) / (axis.unit_slope(p.grey) * p.contrast);
+        let spare = 1.0 - MARGIN * travel / p.white_ev;
+        (f64::from(LANDING_POWER + 1) * spare).clamp(0.0, 1.0)
     }
 
     /// Solve the log-logistic curve for grey, contrast and 99% of white at `white_ev`.
@@ -260,7 +286,10 @@ mod tests {
                         ..CurveParams::default()
                     };
                     for axis in [Axis::Luminance, Axis::Lightness] {
-                        out.extend(Curve::pivot(axis, &p).ok().map(|c| (p, c)));
+                        for landing in [0.0, 0.5, 1.0] {
+                            let p = CurveParams { landing, ..p };
+                            out.extend(Curve::pivot(axis, &p).ok().map(|c| (p, c)));
+                        }
                     }
                     out.extend(Curve::log_logistic(&p).ok().map(|c| (p, c)));
                 }
@@ -300,6 +329,43 @@ mod tests {
                 assert!((at(&curve, p.white_ev) - 1.0).abs() < 1e-9);
                 assert!((at(&curve, p.black_ev) - p.black).abs() < 1e-9);
             }
+        }
+    }
+
+    #[test]
+    fn a_full_landing_arrives_flat() {
+        for landing in [0.0, 1.0] {
+            let p = CurveParams {
+                landing,
+                ..CurveParams::default()
+            };
+            let curve = Curve::pivot(Axis::Lightness, &p).unwrap();
+            let last = |ev: f64| 100.0 - lightness(at(&curve, p.white_ev - ev));
+            let slope = last(0.01) / 0.01;
+            assert!(
+                if landing > 0.0 {
+                    slope < 0.1
+                } else {
+                    slope > 2.0
+                },
+                "{slope}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_largest_landing_has_a_curve() {
+        for white_ev in [3.0, 3.5, 4.0, 6.0] {
+            let p = CurveParams {
+                white_ev,
+                ..CurveParams::default()
+            };
+            let landing = Curve::largest_landing(Axis::Lightness, &p);
+            let p = CurveParams { landing, ..p };
+            assert!(
+                Curve::pivot(Axis::Lightness, &p).is_ok(),
+                "{white_ev} {landing}"
+            );
         }
     }
 

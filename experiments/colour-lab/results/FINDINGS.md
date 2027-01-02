@@ -53,8 +53,11 @@ Both use the same curve and the same soft gamut limit. Only the colour model dif
   gamut limit barely helps and costs midtone saturation. `--fade` makes chroma follow the
   compression of the curve instead: at 0.5 near-white surfaces lose their colour cast, at the
   price of some saturation at 0 EV. It hardly changes the measured roughness.
-- **White.** The curve reaches display white with a slope, which leaves a small kink
-  there. An end that approaches white is an alternative to test.
+- **White.** The curve reaches display white with a slope, which leaves a kink and draws an
+  edge around the sun. With white at +4.7 EV it still gains 4.7 L\* per EV at +4.5 EV, and filmic
+  v8 2.4. `--landing` removes the slope at white: at 1 the sun melts into the sky as in filmic
+  v8, at 0.5 the disc remains with a softer edge. It needs room: at contrast 1.2, a white below
+  about +3.8 EV allows only a part of it, and the program says so.
 
 - **Saturation.** A and B keep the saturation of the scene, while a curve applied to RGB
   channels raises it with contrast. Replacing such a curve with A or B makes colours duller
