@@ -1,10 +1,8 @@
 # Product narrative: Tank
 
-> **Status:** Draft
+> **Status:** Approved on 2027-01-02
 > **Last updated:** 2027-01-02
 > **Source:** product-vision.md, 2027-01-02
-
-Items marked `[proposed]` were not in the vision interview and wait for Paolo's confirmation.
 
 ## Origin story
 
@@ -16,11 +14,11 @@ For a photographer on Linux who wants a tool that fits, Tank is a RAW photo mana
 
 ## Voice
 
-- **Sounds like:** calm, precise, personal `[proposed]`
-- **Never sounds like:** a sales pitch, a technical manual, a critic of other programs `[proposed]`
-- **Sample line:** "Made for one photographer. You may recognize yourself." `[proposed]`
+- **Sounds like:** calm, precise, personal
+- **Never sounds like:** a sales pitch, a technical manual, a critic of other programs
+- **Sample line:** "Made for one photographer. You may recognize yourself."
 
-Talk about the photograph first and the technique second. Say plainly what Tank does not do. `[proposed]`
+Talk about the photograph first and the technique second. Say plainly what Tank does not do.
 
 ## Messaging pillars
 
@@ -28,7 +26,7 @@ Talk about the photograph first and the technique second. Say plainly what Tank 
 2. **Made to measure.** One photographer's needs settle every decision, so Tank stays small, finished and pleasant to use. *Backed by:* B1, B2, D4.
 3. **Your photographs are safe.** Tank never writes inside a photograph and deletes only through the system trash. *Backed by:* P2, D1.
 
-The assistant (B3) is a supporting message, not a pillar: it prepares photographs by moving Tank's own controls and never invents image content (NG1). `[proposed]`
+The assistant (B3) is a supporting message, not a pillar: it prepares photographs by moving Tank's own controls and never invents image content (NG1).
 
 ## Approved claims
 
