@@ -4,8 +4,8 @@ Tank is an open-source RAW photo manager and developer for Linux. It is built
 around a scene-referred engine, with natural colour, film-inspired tonal
 rendering and fine-art printing as its priorities.
 
-> **Status: specification phase.** The detailed specifications are still being
-> written. There is no application code yet, and nothing to install.
+> **Status: specification approved.** The [MVP specification](docs/specs/mvp.md)
+> is complete. There is no application code yet, and nothing to install.
 
 ## Goals
 
@@ -54,8 +54,9 @@ Develop workspaces.
 | Language | Rust | Decided |
 | GPU acceleration | Vulkan Compute | Decided |
 | ICC colour management | LittleCMS 2 | Initial reference |
-| User interface | libadwaita | Preferred, under evaluation |
+| User interface | craft-ui, libcosmic, libadwaita | To prototype and compare |
 | RAW decoding | FlashRaw, with Rawler as the backup | Decided |
+| Packaging | Flatpak | Decided |
 | Camera colour | Rawler's matrices, replaceable with the user's DCP profiles | Decided |
 | Working colour space | Rec.2020, ACEScg | Under evaluation |
 | Tone mapping | Asymmetric sigmoid, perceptual (JMh) | Two alternatives to prototype and compare |

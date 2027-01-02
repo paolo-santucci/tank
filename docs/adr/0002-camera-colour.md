@@ -1,6 +1,6 @@
 # 0002. Rawler's matrices by default, DCP profiles from the user
 
-- Status: Accepted by Paolo, 2027-01-01, except the points marked as open
+- Status: Accepted by Paolo, 2027-01-01; remaining points settled on 2027-01-02
 - Facts checked on 2027-01-01 in dnglab (1da3b50) and LibRaw (master).
 
 ## Context
@@ -28,11 +28,12 @@ The matrices are data owned by Tank's colour engine: changing the decoder must n
 - A matrix does not correct individual hues. Interpolate the two matrices by the colour temperature of the scene, as the DNG specification describes.
 - Monochrome files have no camera colour: matrices and DCP profiles do not apply.
 
-## Open points
+## Points settled on 2027-01-02
 
-- **Cameras missing from Rawler's data**, such as iPhones and Foveon bodies. Proposed: use the matrices stored in the file.
-- **LookTable.** It holds colour but may depend on the profile's curve. Proposed: a separate option, with the default chosen after testing the Cobalt profiles.
-- **Enabled profile curve.** To be defined: whether it replaces Tank's renderer or precedes it. Two full tone curves must not be stacked by accident.
+- **Cameras missing from Rawler's data.** Use the matrices stored in the file. If there are none, use approximate colour, warn the user and suggest importing a DCP.
+- **LookTable.** Applied by default, with a switch to turn it off. Whether it depends on the profile's curve is still to be measured in M0.
+- **Enabled profile curve.** It replaces Tank's tone mapper, whose sliders are disabled. Exposure stays available.
+- **White balance.** With a DCP, follow the DNG specification. Without one, the chromatic adaptation is chosen in M0, with CAT16 as the starting hypothesis.
 
 ## Validation
 

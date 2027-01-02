@@ -25,13 +25,13 @@ FlashRaw also decodes single regions and limits allocations on malformed files. 
 
 ## Consequences
 
-- Tank can develop an X3F as monochrome: FlashRaw gives the three sensor layers before any colour conversion, and Tank combines them. How to weigh the layers is open; a plain sum is the first candidate. SIGMA Photo Pro's monochrome mode is a visual reference only, because Sigma does not document its method.
+- Tank can develop an X3F as monochrome: FlashRaw gives the three sensor layers before any colour conversion, and Tank combines them. The layer weights are settled in M1, starting from the mix with the least noise; the user can change them. SIGMA Photo Pro's monochrome mode is a visual reference only, because Sigma does not document its method.
 - X3I files are not supported. They hold seven X3F exposures, and FlashRaw accepts only the X3F signature. Paolo left them as a possible evolution after the MVP.
 - X3F has no backup: Rawler recognises the format but does not decode it.
 - FlashRaw is young and mostly written by one person. Pin its version, and never let its types cross the decoder interface.
 - The pipeline must accept mosaic, linear RGB, three-layer and single-channel data.
-- ProRAW carries a local tone map. Proposed, not approved: ignore it by default, in keeping with scene-referred data.
+- ProRAW carries a local tone map. Paolo decided on 2027-01-02 to ignore it in the MVP, in keeping with scene-referred data.
 
 ## Validation
 
-Before integration, compare the two decoders sample by sample on E-M1 Mark III ORF files, and on ARW, ProRAW and monochrome samples. Check black and white levels, crops and white balance too. X3F needs another reference, which must be found before its milestone.
+Before integration, compare the two decoders sample by sample on E-M1 Mark III ORF files, and on ARW, ProRAW and monochrome samples. Check black and white levels, crops and white balance too. For X3F colour, the reference is SIGMA Photo Pro in neutral style.
