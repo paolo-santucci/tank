@@ -1,6 +1,7 @@
 # Findings of M0 on colour and tone
 
-- Status: **provisional**. Ten ORF photographs of Paolo's have been used; they stay private.
+- Status: **provisional**. Ten ORF photographs of Paolo's and one CR2 from the
+  pixls.us forum have been used; none is in this repository.
   Nothing has been judged on the calibrated monitor yet (TEST-2).
 - Nothing here is a decision. Recommendations are hypotheses until Paolo decides.
 - Measured on 2027-01-02. Full tables: [measurements.md](measurements.md),
@@ -10,7 +11,7 @@
 
 | Question | Starting hypothesis | Evidence so far | Still missing |
 | --- | --- | --- | --- |
-| Tone renderer | A | B holds hue better; typical colours differ little | Paolo's choice on his monitor |
+| Tone renderer | A | B holds hue better; typical colours differ little. Holding hue turns a sunset pink, and B recovers more colour there | Paolo's choice on his monitor |
 | Curve axis | Luminance Y | Against the hypothesis: L\* works at ordinary white points, the same sigmoid on Y does not | Paolo's choice on his monitor |
 | Working space | Linear Rec.2020 | A tie with ACEScg, on photographs too | Nothing known |
 | Adaptation without a DCP | CAT16 | Against the hypothesis: the DNG method is better in daylight and tungsten, LED is mixed. On photographs the two are hard to tell apart | A colour chart in tungsten and LED light |
@@ -58,6 +59,14 @@ Both use the same curve and the same soft gamut limit. Only the colour model dif
 - **Saturation.** A and B keep the saturation of the scene, while a curve applied to RGB
   channels raises it with contrast. Replacing such a curve with A or B makes colours duller
   at equal brightness. `--saturation` gives it back as a separate control.
+- **A sunset with the sun in frame** ([CR2 from the pixls.us forum](https://discuss.pixls.us/t/playraw-sunset-on-ferry/4646), no licence stated) shows that low hue drift is not
+  always the better result. A and B keep the hue of bright orange, which then pales into
+  salmon pink; a curve on each channel turns it golden. `--hue-shift` moves A and B towards
+  that hue. At 0.5 and 1 the pink is reduced or gone; B keeps more colour than A.
+- **White point.** On that file the 99.5 percentile of DEV-26 puts white at +4.1 EV and
+  the brightest pixel is at +4.6 EV, so the sun merges with the sky around it. White at +4.7 EV
+  keeps the disc, but shows a yellow-green ring where a channel has clipped. AgX and
+  ACES 2.0 show it too: it comes from the missing highlight reconstruction (DEV-27).
 - **Brightness.** Each renderer places middle grey differently. `--match` exposes every
   one to the mean L\* of A, or the brighter image wins for the wrong reason.
 

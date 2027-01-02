@@ -31,7 +31,7 @@ const USAGE: &str = "usage:
   colour-lab chart <folder>             render the synthetic chart
   colour-lab profiles <file.dcp>...     measure LookTable and curve of DCP profiles
   colour-lab develop <raw> <folder> [--ev N|auto] [--contrast N] [--limit N] [--fade N]
-                     [--saturation N] [--dcp file] [--no-look] [--size N] [--match]
+                     [--saturation N] [--hue-shift N] [--dcp file] [--no-look] [--size N] [--match] [--white EV]
                                         render a RAW file with every candidate";
 
 fn main() -> ExitCode {
@@ -114,6 +114,7 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
     let (mut dcp, mut look) = (None::<PathBuf>, true);
     let mut treatment = Colour::default();
     let mut matched = false;
+    let mut white = None;
     let mut rest = options.iter();
     while let Some(option) = rest.next() {
         let mut value = || rest.next().ok_or(format!("{option} needs a value"));
@@ -134,16 +135,19 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
             "--saturation" => treatment.saturation = number(value()?)?,
             "--dcp" => dcp = Some(value()?.into()),
             "--no-look" => look = false,
+            "--hue-shift" => treatment.hue_shift = number(value()?)?,
+            "--white" => white = Some(number(value()?)?),
             "--match" => matched = true,
             _ => return Err(USAGE.into()),
         }
     }
     let in_range = treatment.limit_power >= 1.0
         && (0.0..=1.0).contains(&treatment.highlight_fade)
-        && (0.0..=3.0).contains(&treatment.saturation);
-    if !in_range || ev.is_some_and(|v| !v.is_finite()) {
+        && (0.0..=3.0).contains(&treatment.saturation)
+        && (0.0..=1.0).contains(&treatment.hue_shift);
+    if !in_range || ev.is_some_and(|v| !v.is_finite()) || white.is_some_and(|v| !v.is_finite()) {
         return Err(
-            "--limit starts at 1, --fade goes from 0 to 1, --saturation from 0 to 3, --ev is a number or auto".into(),
+            "--limit starts at 1, --fade goes from 0 to 1, --saturation from 0 to 3, --hue-shift from 0 to 1, --ev is a number or auto".into(),
         );
     }
     let camera = raw::read(file)?.reduce(size);
@@ -166,6 +170,13 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
     println!("exposure {ev:+.2} EV");
     let scene = camera.to_scene(&colour, ev)?;
     let (black_ev, white_ev) = raw::adapt(&scene);
+    let brightest = scene
+        .pixels
+        .iter()
+        .map(|p| RgbSpace::rec2020().luminance(*p));
+    let brightest = (brightest.fold(0.0, f64::max) / 0.18).log2();
+    println!("brightest pixel {brightest:+.1} EV");
+    let white_ev = white.unwrap_or(white_ev);
     println!("black {black_ev:+.1} EV, white {white_ev:+.1} EV, contrast {contrast}");
     let params = CurveParams {
         contrast,

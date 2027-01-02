@@ -19,8 +19,8 @@ cargo run --release -- develop photo.orf out/cobalt --dcp private/standard.dcp
 ```
 
 Options of `develop`: `--ev auto` applies a simplified DEV-25; `--match` exposes every
-candidate to the same mean L\* as A, needed for a fair look; `--fade` and `--saturation`
-set the colour of A and B; `--no-look` leaves out the LookTable; `--size` sets the longest
+candidate to the same mean L\* as A, needed for a fair look; `--fade`, `--saturation`
+and `--hue-shift` set the colour of A and B; `--white` replaces the automatic white point; `--no-look` leaves out the LookTable; `--size` sets the longest
 side. With `--dcp` it also renders the curve of the profile and measures A and B against it.
 
 `develop` writes one PNG per candidate. It adapts black and white to the

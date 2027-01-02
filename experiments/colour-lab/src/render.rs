@@ -10,7 +10,7 @@ use std::path::Path;
 use crate::curve::Curve;
 use crate::dcp::ToneCurve;
 use crate::math::{Mat3, Vec3, lerp, scale};
-use crate::perceptual::{Cam16, Polar};
+use crate::perceptual::{Cam16, Polar, wrap_degrees};
 use crate::spaces::RgbSpace;
 
 /// Largest scene value kept: 2^16, far above any sensor.
@@ -30,6 +30,11 @@ pub struct Colour {
     /// RGB channels raises saturation with its contrast; A and B do not, so this is
     /// the separate control that can give it back.
     pub saturation: f64,
+    /// How far the hue of A and B moves towards the hue that the same curve gives when
+    /// applied to each channel, from 0 to 1. Keeping the hue turns a bright orange into
+    /// salmon; a curve on each channel turns it yellow, as film and the eye's
+    /// expectation of a sunset do. Lightness is not affected.
+    pub hue_shift: f64,
 }
 
 impl Default for Colour {
@@ -38,6 +43,7 @@ impl Default for Colour {
             limit_power: 4.0,
             highlight_fade: 0.0,
             saturation: 1.0,
+            hue_shift: 0.0,
         }
     }
 }
@@ -105,6 +111,13 @@ impl Renderer {
         }
         let target = curve.apply(y);
         let display = self.to_display.apply(scale(rgb, target / y));
+        let shift = self.colour.hue_shift;
+        let display = if shift > 0.0 {
+            // Both colours have luminance `target`, and so has any mix of them.
+            lerp(display, self.channel_hue(curve, rgb, target), shift)
+        } else {
+            display
+        };
         let kept = self.chroma_kept(curve, y);
         self.limit_linear(lerp([target; 3], display, kept))
     }
@@ -120,22 +133,35 @@ impl Renderer {
         // M grows with the square root of J at constant chromaticity, so this
         // factor keeps the saturation of the scene through the curve.
         let m = input.c * (j / input.l).sqrt() * self.chroma_kept(curve, y);
-        let limit = self.largest_chroma(cam, j, input.h);
+        let shift = self.colour.hue_shift;
+        let h = if shift > 0.0 {
+            let toned = self.channel_hue(curve, rgb, target);
+            let other = cam.forward(self.display.to_xyz.apply(toned)).h;
+            input.h + shift * wrap_degrees(other - input.h)
+        } else {
+            input.h
+        };
+        let limit = self.largest_chroma(cam, j, h);
         let m = if limit > 0.0 {
             limit * self.soft_limit(m / limit)
         } else {
             0.0
         };
-        let display = cam.inverse(Polar {
-            l: j,
-            c: m,
-            h: input.h,
-        });
+        let display = cam.inverse(Polar { l: j, c: m, h });
         // The limit comes from a bisection: remove its rounding error only.
         self.display
             .from_xyz
             .apply(display)
             .map(|v| v.clamp(0.0, 1.0))
+    }
+
+    /// The curve on each channel, brought to the luminance that A and B give, in the
+    /// display space.
+    fn channel_hue(&self, curve: &Curve, rgb: Vec3, target: f64) -> Vec3 {
+        let toned = rgb.map(|v| curve.apply(v));
+        let y = self.scene.luminance(toned);
+        let gain = if y > 0.0 { target / y } else { 0.0 };
+        self.to_display.apply(scale(toned, gain))
     }
 
     /// Largest CAM16 M inside the display gamut for this J and h, by bisection.
@@ -300,6 +326,12 @@ mod tests {
     fn renderers() -> Vec<Renderer> {
         let curve = Curve::pivot(Axis::Lightness, &CurveParams::default()).unwrap();
         let display = RgbSpace::rec709();
+        let strong = Colour {
+            highlight_fade: 0.5,
+            saturation: 1.25,
+            hue_shift: 1.0,
+            ..Colour::default()
+        };
         vec![
             Renderer::new("A", Method::A(curve), Colour::default(), display),
             Renderer::new(
@@ -315,6 +347,13 @@ mod tests {
                 display,
             ),
             Renderer::new("AgX", Method::AgX, Colour::default(), display),
+            Renderer::new("A, all controls", Method::A(curve), strong, display),
+            Renderer::new(
+                "B, all controls",
+                Method::B(curve, Cam16::dim_surround()),
+                strong,
+                display,
+            ),
         ]
     }
 
