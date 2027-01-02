@@ -1,0 +1,9 @@
+{
+  "compact": {
+    "size.length.number.md": 56,
+    "size.length.number.sm": 56,
+    "size.length.track": 96,
+    "size.length.field.md": 176,
+    "space.gap.row": 2
+  }
+}
