@@ -47,6 +47,8 @@ Both use the same curve and the same soft gamut limit. Only the colour model dif
   which neither renderer uses.
 - **Distance.** A and B differ by a mean ΔE2000 of 0.7, 95th percentile 2.3. The choice
   matters mostly for saturated colours and bright highlights.
+- **Cost.** B takes 5.0 µs per pixel and A 0.6, with every control on, in release mode on one
+  thread of a 2.3 GHz Xeon (200,000 random colours, one run).
 - **Common weakness.** Both hold saturation up to about +1 EV and then lose it quickly:
   74% and 72% at +2 EV, 31% and 32% at +3 EV. ACES 2.0 and AgX fade more gradually. In the chart
   this shows as a bright crest on orange, red and cyan before they turn pale. A softer
