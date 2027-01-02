@@ -43,6 +43,8 @@ Implement only the requested task or milestone. Before you start, read `README.m
 
 When sources disagree, follow this order: Paolo's explicit request, this file, approved specifications and decision records, `README.md`, code. Drafts have no authority. If code and an approved document disagree, report it; do not pick one silently.
 
+For engine, colour, tone mapping, cache or library work, [`docs/reference/ansel/index.md`](docs/reference/ansel/index.md) collects what Ansel, a comparable open-source program, learned. Read only the pages it lists for the task. It is background evidence, not a specification, and has no authority over the order above.
+
 Record a substantive architectural choice as an ADR in `docs/adr/` (context, decision, alternatives, consequences, validation), with status `Proposed` until Paolo accepts it. When a change alters documented boundaries or behaviour, update the document in the same commit.
 
 ## Core principle
