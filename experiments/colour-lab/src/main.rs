@@ -5,6 +5,7 @@
 mod curve;
 mod dcp;
 mod experiments;
+mod filmic;
 mod image;
 mod math;
 mod perceptual;
@@ -19,6 +20,7 @@ use std::process::ExitCode;
 use curve::{Axis, Curve, CurveError, CurveParams};
 use dcp::{Profile, ToneCurve};
 use experiments::profiles::compare;
+use filmic::{Bleach, Filmic};
 use image::SceneImage;
 use perceptual::{Cam16, delta_e_2000, lab};
 use raw::{Adaptation, CameraColour};
@@ -32,7 +34,11 @@ const USAGE: &str = "usage:
   colour-lab profiles <file.dcp>...     measure LookTable and curve of DCP profiles
   colour-lab develop <raw> <folder> [--ev N|auto] [--contrast N] [--limit N] [--fade N]
                      [--saturation N] [--hue-shift N] [--dcp file] [--no-look] [--size N] [--match] [--white EV]
+                     [--bleach no|low|medium|high|extra] [--preservation N]
                                         render a RAW file with every candidate";
+
+/// Shipped variant and hue control of filmic v8, as the manual of Ansel states them.
+const FILMIC: (Bleach, f64) = (Bleach::Low, 0.0);
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -81,6 +87,7 @@ fn chart(folder: &Path) -> Result<(), String> {
         folder,
         &CurveParams::default(),
         Colour::default(),
+        FILMIC,
         false,
     )
 }
@@ -114,6 +121,7 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
     let (mut dcp, mut look) = (None::<PathBuf>, true);
     let mut treatment = Colour::default();
     let mut matched = false;
+    let (mut bleach, mut preservation) = FILMIC;
     let mut white = None;
     let mut rest = options.iter();
     while let Some(option) = rest.next() {
@@ -137,6 +145,8 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
             "--no-look" => look = false,
             "--hue-shift" => treatment.hue_shift = number(value()?)?,
             "--white" => white = Some(number(value()?)?),
+            "--bleach" => bleach = Bleach::parse(value()?).ok_or(USAGE)?,
+            "--preservation" => preservation = number(value()?)?,
             "--match" => matched = true,
             _ => return Err(USAGE.into()),
         }
@@ -144,10 +154,11 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
     let in_range = treatment.limit_power >= 1.0
         && (0.0..=1.0).contains(&treatment.highlight_fade)
         && (0.0..=3.0).contains(&treatment.saturation)
-        && (0.0..=1.0).contains(&treatment.hue_shift);
+        && (0.0..=1.0).contains(&treatment.hue_shift)
+        && (-1.0..=1.0).contains(&preservation);
     if !in_range || ev.is_some_and(|v| !v.is_finite()) || white.is_some_and(|v| !v.is_finite()) {
         return Err(
-            "--limit starts at 1, --fade goes from 0 to 1, --saturation from 0 to 3, --hue-shift from 0 to 1, --ev is a number or auto".into(),
+            "--limit starts at 1, --fade goes from 0 to 1, --saturation from 0 to 3, --hue-shift from 0 to 1, --preservation from -1 to 1, --ev is a number or auto".into(),
         );
     }
     let camera = raw::read(file)?.reduce(size);
@@ -184,7 +195,14 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
         white_ev,
         ..CurveParams::default()
     };
-    write_all(&scene, folder, &params, treatment, matched)?;
+    write_all(
+        &scene,
+        folder,
+        &params,
+        treatment,
+        (bleach, preservation),
+        matched,
+    )?;
     if let Some(profile) = &profile {
         let own = profile.curve.clone();
         let curve = own.unwrap_or_else(ToneCurve::adobe_default);
@@ -224,6 +242,21 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
                     m.saturation[2]
                 );
             }
+        }
+        let Some(filmic) = filmic_v8(&params, (bleach, preservation)) else {
+            return Ok(());
+        };
+        let ev = if matched {
+            scene.matching_ev(&filmic, scene.mean_lightness(&ours[0], 0.0))
+        } else {
+            0.0
+        };
+        let pixels = scene.exposed(ev).pixels;
+        if let Some(m) = compare(&pixels, &filmic, &target.pixels, &reference) {
+            println!(
+                "Filmic v8 with LookTable, against LookTable and profile curve: hue {:.1}° mean, {:.1}° at 95%; saturation {:+.0}%",
+                m.hue, m.hue_95, m.saturation[1]
+            );
         }
         return Ok(());
     }
@@ -271,12 +304,36 @@ fn lightness_curve(params: &CurveParams) -> Result<Curve, String> {
     }
 }
 
+/// Filmic v8 with the black and white of the other candidates and its own contrast.
+fn filmic_v8(params: &CurveParams, (bleach, preservation): (Bleach, f64)) -> Option<Renderer> {
+    let settings = filmic::Settings {
+        black_ev: params.black_ev,
+        white_ev: params.white_ev,
+        contrast: 1.18,
+        bleach,
+        preservation,
+    };
+    let display = RgbSpace::rec709();
+    let filmic = Filmic::new(&settings, &RgbSpace::rec2020(), &display);
+    if filmic.is_none() {
+        eprintln!("no filmic curve: black and white do not enclose grey");
+    }
+    let method = Method::Filmic(Box::new(filmic?));
+    Some(Renderer::new(
+        "Filmic v8",
+        method,
+        Colour::default(),
+        display,
+    ))
+}
+
 /// Render one scene with every candidate, one PNG each.
 fn write_all(
     scene: &SceneImage,
     folder: &Path,
     params: &CurveParams,
     colour: Colour,
+    filmic: (Bleach, f64),
     matched: bool,
 ) -> Result<(), String> {
     std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
@@ -297,6 +354,7 @@ fn write_all(
         }
         Err(e) => eprintln!("no luminance curve for these settings: {e:?}"),
     }
+    renderers.extend(filmic_v8(params, filmic));
     let target = scene.mean_lightness(&renderers[0], 0.0);
     for renderer in &renderers {
         let name = renderer.name.to_lowercase().replace([' ', '.'], "-");

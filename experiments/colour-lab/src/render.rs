@@ -9,6 +9,7 @@ use std::path::Path;
 
 use crate::curve::Curve;
 use crate::dcp::ToneCurve;
+use crate::filmic::Filmic;
 use crate::math::{Mat3, Vec3, lerp, scale};
 use crate::perceptual::{Cam16, Polar, wrap_degrees};
 use crate::spaces::RgbSpace;
@@ -61,6 +62,8 @@ pub enum Method {
     AgX,
     /// Reference: the official ACES 2.0 SDR transform, baked to a table.
     Aces2(Vec<f32>),
+    /// Reference: filmic v8 of Ansel, which targets the display space by itself.
+    Filmic(Box<Filmic>),
 }
 
 pub struct Renderer {
@@ -86,6 +89,7 @@ impl Renderer {
     }
 
     pub fn render(&self, rgb: Vec3) -> Vec3 {
+        let untouched = rgb;
         let rgb = lift_negatives(&self.scene, rgb);
         match &self.method {
             Method::A(curve) => self.render_a(curve, rgb),
@@ -101,6 +105,8 @@ impl Renderer {
             }
             Method::AgX => agx(&self.scene, rgb).map(|v| v.clamp(0.0, 1.0)),
             Method::Aces2(table) => aces2(table, rgb).map(|v| v.clamp(0.0, 1.0)),
+            // Filmic has its own treatment of negative input.
+            Method::Filmic(filmic) => filmic.render(untouched),
         }
     }
 
@@ -332,6 +338,14 @@ mod tests {
             hue_shift: 1.0,
             ..Colour::default()
         };
+        let settings = crate::filmic::Settings {
+            black_ev: -8.0,
+            white_ev: 4.0,
+            contrast: 1.18,
+            bleach: crate::filmic::Bleach::Low,
+            preservation: -1.0,
+        };
+        let filmic = Filmic::new(&settings, &RgbSpace::rec2020(), &display).unwrap();
         vec![
             Renderer::new("A", Method::A(curve), Colour::default(), display),
             Renderer::new(
@@ -354,6 +368,7 @@ mod tests {
                 strong,
                 display,
             ),
+            Renderer::new("Filmic", Method::Filmic(Box::new(filmic)), strong, display),
         ]
     }
 

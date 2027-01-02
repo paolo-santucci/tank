@@ -59,10 +59,24 @@ Both use the same curve and the same soft gamut limit. Only the colour model dif
 - **Saturation.** A and B keep the saturation of the scene, while a curve applied to RGB
   channels raises it with contrast. Replacing such a curve with A or B makes colours duller
   at equal brightness. `--saturation` gives it back as a separate control.
-- **A sunset with the sun in frame** ([CR2 from the pixls.us forum](https://discuss.pixls.us/t/playraw-sunset-on-ferry/4646), no licence stated) shows that low hue drift is not
+- **A sunset with the sun in frame** ([CR2 from the pixls.us forum](https://discuss.pixls.us/t/playraw-sunset-on-ferry/4646);
+  its metadata say "Creative Commons license" without naming one) shows that low hue drift is not
   always the better result. A and B keep the hue of bright orange, which then pales into
   salmon pink; a curve on each channel turns it golden. `--hue-shift` moves A and B towards
   that hue. At 0.5 and 1 the pink is reduced or gone; B keeps more colour than A.
+- **Filmic v8 of Ansel**, its AgX, is a closer reference than the AgX of three.js. The port
+  agrees with the C code within 1e-4 on 99.8% of 72,000 colours; the rest are almost black
+  colours with negative channels, off by 0.002 at most. Its "color preservation" chooses
+  the hue: -100% keeps the whole drift of the per-channel curve, 100% none. On the sunset
+  -100% gives the golden sky and keeps more colour next to the sun than B, but merges the
+  disc with the sky. The same setting turns blue skies violet and a red garment orange on
+  other photographs. So the amount of drift depends on the
+  photograph, and one fixed value cannot suit all. `--hue-shift` is the same kind of
+  control for A and B.
+- **Three exports from Ansel itself** of that file look like the port with the same
+  settings, apart from a scene exposure 0.25 EV higher and about 25% more chroma. Since the
+  tone mapper is verified, the cause lies before it, and is not identified. Ansel
+  shows no yellow-green ring.
 - **White point.** On that file the 99.5 percentile of DEV-26 puts white at +4.1 EV and
   the brightest pixel is at +4.6 EV, so the sun merges with the sky around it. White at +4.7 EV
   keeps the disc, but shows a yellow-green ring where a channel has clipped. AgX and
