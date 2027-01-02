@@ -100,3 +100,5 @@ show what to look for. If Cobalt behaves the same way, DEV-15 needs a new discus
   test sees the tables and the curve, not the accuracy of the matrices.
 - `develop` is tested on a generated DNG only. No ORF file has been decoded.
 - Output was rendered for an sRGB display, not for Paolo's monitor profile.
+- The DCP code has not been checked against the text of the DNG specification, which was
+  out of reach. Its order of operations must be verified before it is used on Cobalt.

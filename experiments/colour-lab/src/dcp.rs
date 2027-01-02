@@ -4,6 +4,8 @@
 //! and the sections on the HueSatMap, the LookTable and the tone curve. The file is a
 //! TIFF structure whose magic number is `RC`. It is untrusted: every offset and
 //! count is checked.
+//!
+//! Written without access to the text of the specification: still to be verified.
 
 use crate::math::{Mat3, Vec3, scale};
 use crate::spaces::{BRADFORD, D50, RgbSpace, Xy, adaptation, chromaticity, mccamy_cct, white_xyz};
