@@ -1,0 +1,11 @@
+[package]
+name = "trial-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "What the three toolkit trials share: controls, words, sample picture and timings"
+
+[dependencies]
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "tiff"] }
+libc = "0.2"

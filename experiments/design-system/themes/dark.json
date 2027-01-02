@@ -1,0 +1,46 @@
+{
+  "schema": "craft-design-theme",
+  "schema_version": 1,
+  "id": "user.tank-dark",
+  "name": "Tank dark",
+  "version": 1,
+  "variants": "dark",
+  "contrast_intent": "standard",
+  "seeds": {
+    "accent": "#f08a2c",
+    "neutral": "#2e2e2e",
+    "status": {
+      "bad": "#ff6259",
+      "good": "#3fd6b8",
+      "info": "#9ec1ff",
+      "warn": "#ffc14d"
+    }
+  },
+  "shape": null,
+  "dark": {
+    "accent.fill": "#e0802b",
+    "accent.indicator": "#f08a2c",
+    "accent.text": "#f59a45",
+    "accent.soft": "#4a4a4a",
+    "line.border": "#1e1e1e",
+    "line.divider": "#1e1e1e",
+    "line.control_edge": "#8a8a8a",
+    "line.focus": "#f59a45",
+    "state.hover": "#3a3a3a",
+    "state.pressed": "#464646",
+    "state.selected": "#4a4a4a",
+    "surface.background": "#242424",
+    "surface.canvas": "#3c3c3c",
+    "surface.chrome": "#2e2e2e",
+    "surface.control": "#3a3a3a",
+    "surface.panel": "#2e2e2e",
+    "surface.raised": "#383838",
+    "surface.sunken": "#1f1f1f",
+    "text.faint": "#a8a8a8",
+    "text.muted": "#b8b8b8",
+    "text.normal": "#e0e0e0",
+    "text.on_accent_fill": "#141414",
+    "text.on_accent_indicator": "#141414",
+    "line.button_edge": "#7c7c7c"
+  }
+}

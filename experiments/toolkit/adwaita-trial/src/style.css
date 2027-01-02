@@ -1,0 +1,27 @@
+/* Neutral greys of UI-2 in place of Adwaita's slightly blue dark theme. */
+:root {
+  --window-bg-color: #686868;
+  --window-fg-color: #ffffff;
+  --view-bg-color: #686868;
+  --view-fg-color: #ffffff;
+  --headerbar-bg-color: #686868;
+  --headerbar-fg-color: #ffffff;
+  --headerbar-backdrop-color: #686868;
+  --headerbar-shade-color: transparent;
+  --headerbar-darker-shade-color: transparent;
+  --card-bg-color: #686868;
+  --card-fg-color: #ffffff;
+  --popover-bg-color: #4a4a4a;
+  --popover-fg-color: #ffffff;
+  --accent-bg-color: #141414;
+  --accent-fg-color: #ffffff;
+  --accent-color: #ffffff;
+  --dim-opacity: 92%;
+}
+
+.slider-row { padding: 6px 12px; }
+.slider-row entry { min-height: 24px; padding: 0 6px; background: #141414; color: #ffffff; }
+.slider-row scale { padding: 6px 0; }
+.slider-row scale trough { background: #141414; }
+.slider-row scale highlight { background: #eaeaea; }
+.footer { padding: 6px 12px; }
