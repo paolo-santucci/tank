@@ -1,6 +1,6 @@
 # Product vision: Tank
 
-> **Status:** Draft
+> **Status:** Approved on 2027-01-02
 > **Last updated:** 2027-01-02
 > **In one sentence:** An open-source RAW photo manager and developer for Linux, built to fit one photographer's way of working, from the file to a print that gives back the scene.
 
@@ -32,7 +32,7 @@ Highlights and shadows fade gradually, as on slide film, colors stay faithful to
 
 ## Non-goals
 
-- **NG1. No AI-made images.** We will not generate or alter image content with AI, even though other editors make it an easy way to fix a photograph. An assistant may move Tank's own controls (B3), but may not invent pixels.
+- **NG1. No AI-made images.** We will not generate or alter image content with AI, even though other editors make it an easy way to fix a photograph. An assistant may move Tank's own controls (B3), but may not invent pixels. AI-based noise reduction is allowed.
 - **NG2. No HDR look.** We will not offer exaggerated local contrast or flattened dynamic range, even though it makes an image striking at first glance. Extreme highlights and shadows may be lost, as long as the transition is natural.
 - **NG3. No layers or photomontage.** We will not build layer-based retouching or compositing, even though it would avoid a trip to another editor.
 
@@ -67,6 +67,5 @@ When principles or promises pull in different directions, resolve them in this o
 
 ## Open questions
 
-- Is AI-based noise reduction allowed? *Why it matters:* it may or may not count as altering content under NG1. *Who can answer:* Paolo, before the noise reduction module.
 - What must the library offer before work on Print begins? *Why it matters:* without a limit, D5 could postpone P3 and the north star indefinitely. *Who can answer:* Paolo, after the MVP.
 - Which basic preparation may the assistant do without asking each time? *Why it matters:* it decides how much time B3 can save. *Who can answer:* Paolo, after trying the MVP.
