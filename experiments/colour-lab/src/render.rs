@@ -8,6 +8,7 @@
 use std::path::Path;
 
 use crate::curve::Curve;
+use crate::dcp::ToneCurve;
 use crate::math::{Mat3, Vec3, lerp, scale};
 use crate::perceptual::{Cam16, Polar};
 use crate::spaces::RgbSpace;
@@ -21,8 +22,14 @@ pub struct Colour {
     /// Exponent of the soft gamut limit. Lower starts to remove chroma earlier and
     /// hides the gamut boundary better; higher keeps more chroma in the midtones.
     pub limit_power: f64,
-    /// Chroma removed towards white, from 0 (none) to 1: "colour in highlights".
+    /// How far chroma follows the compression of the highlights, from 0 to 1. At 1 a
+    /// colour loses saturation as fast as the curve loses slope, which is what a curve
+    /// on each channel does, without its hue shift. This is "colour in highlights".
     pub highlight_fade: f64,
+    /// Chroma of A and B relative to the scene, 1 to keep it. A tone curve applied to
+    /// RGB channels raises saturation with its contrast; A and B do not, so this is
+    /// the separate control that can give it back.
+    pub saturation: f64,
 }
 
 impl Default for Colour {
@@ -30,6 +37,7 @@ impl Default for Colour {
         Colour {
             limit_power: 4.0,
             highlight_fade: 0.0,
+            saturation: 1.0,
         }
     }
 }
@@ -41,6 +49,8 @@ pub enum Method {
     B(Curve, Cam16),
     /// Reference: the same curve on each Rec.2020 channel.
     PerChannel(Curve),
+    /// Reference: the tone curve of a camera profile, in ProPhoto as in the DNG SDK.
+    Profile(ToneCurve),
     /// Reference: AgX, default look.
     AgX,
     /// Reference: the official ACES 2.0 SDR transform, baked to a table.
@@ -78,6 +88,11 @@ impl Renderer {
                 let display = self.to_display.apply(rgb.map(|v| curve.apply(v)));
                 self.limit_linear(display)
             }
+            Method::Profile(curve) => {
+                let prophoto = RgbSpace::prophoto();
+                let toned = curve.apply(self.scene.to(&prophoto).apply(rgb));
+                self.limit_linear(prophoto.to(&self.display).apply(toned))
+            }
             Method::AgX => agx(&self.scene, rgb).map(|v| v.clamp(0.0, 1.0)),
             Method::Aces2(table) => aces2(table, rgb).map(|v| v.clamp(0.0, 1.0)),
         }
@@ -90,7 +105,7 @@ impl Renderer {
         }
         let target = curve.apply(y);
         let display = self.to_display.apply(scale(rgb, target / y));
-        let kept = self.chroma_kept(target);
+        let kept = self.chroma_kept(curve, y);
         self.limit_linear(lerp([target; 3], display, kept))
     }
 
@@ -99,11 +114,12 @@ impl Renderer {
         if input.l <= 0.0 {
             return [0.0; 3];
         }
-        let target = curve.apply(cam.luminance_from_j(input.l));
+        let y = cam.luminance_from_j(input.l);
+        let target = curve.apply(y);
         let j = cam.j_from_luminance(target);
         // M grows with the square root of J at constant chromaticity, so this
         // factor keeps the saturation of the scene through the curve.
-        let m = input.c * (j / input.l).sqrt() * self.chroma_kept(target);
+        let m = input.c * (j / input.l).sqrt() * self.chroma_kept(curve, y);
         let limit = self.largest_chroma(cam, j, input.h);
         let m = if limit > 0.0 {
             limit * self.soft_limit(m / limit)
@@ -145,8 +161,16 @@ impl Renderer {
         d / (1.0 + d.powf(p)).powf(1.0 / p)
     }
 
-    fn chroma_kept(&self, target: f64) -> f64 {
-        1.0 - self.colour.highlight_fade * target * target
+    /// Chroma of the result relative to the scene, before the gamut limit.
+    fn chroma_kept(&self, curve: &Curve, y: f64) -> f64 {
+        let saturation = self.colour.saturation;
+        if y <= 0.18 || self.colour.highlight_fade == 0.0 {
+            return saturation;
+        }
+        let fade = (curve.contrast_at(y) / curve.contrast_at(0.18))
+            .clamp(0.0, 1.0)
+            .powf(self.colour.highlight_fade);
+        saturation * fade
     }
 
     /// Compress towards the grey of the same luminance until the display can show it.

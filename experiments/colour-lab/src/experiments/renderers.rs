@@ -209,7 +209,7 @@ fn median_saturation(renderer: &Renderer, set: &Stimuli, ev: f64) -> f64 {
 fn write_limit_sweep(out: &mut String, set: &Stimuli) {
     let _ = writeln!(
         out,
-        "\n### Strength of the gamut limit\n\nRoughness of chroma up to +4 EV against median saturation kept at 0 and +2 EV. Power is the exponent of the soft limit; fade is the chroma removed at white.\n"
+        "\n### Strength of the gamut limit\n\nRoughness of chroma up to +4 EV against median saturation kept at 0 and +2 EV. Power is the exponent of the soft limit; fade is how far chroma follows the compression of the highlights.\n"
     );
     let _ = writeln!(
         out,
@@ -218,14 +218,15 @@ fn write_limit_sweep(out: &mut String, set: &Stimuli) {
     for (limit_power, highlight_fade) in [
         (8.0, 0.0),
         (4.0, 0.0),
+        (4.0, 0.3),
+        (4.0, 0.6),
+        (4.0, 1.0),
         (2.0, 0.0),
-        (2.0, 0.5),
-        (1.5, 0.0),
-        (1.2, 0.0),
     ] {
         let colour = Colour {
             limit_power,
             highlight_fade,
+            ..Colour::default()
         };
         for r in &line_up(default_curve(), colour, None)[..2] {
             let g = gradients(r, set.reflective.iter().chain(&set.saturated), 64);

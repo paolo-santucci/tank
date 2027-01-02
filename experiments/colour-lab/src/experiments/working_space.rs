@@ -68,6 +68,28 @@ fn camera_grid() -> Vec<Vec3> {
     out
 }
 
+/// Negative components of a photograph in both spaces, on pixels above -6 EV: below,
+/// noise alone makes them.
+pub fn photograph(pixels: &[Vec3]) -> String {
+    let rec2020 = RgbSpace::rec2020();
+    let colours: Vec<Vec3> = pixels
+        .iter()
+        .map(|rgb| rec2020.to_xyz.apply(*rgb))
+        .filter(|xyz| xyz[1] > 0.18 / 64.0)
+        .collect();
+    if colours.is_empty() {
+        return "no pixel above -6 EV".into();
+    }
+    let cells = [rec2020, RgbSpace::acescg()].map(|space| {
+        let n = negatives(&space, &colours);
+        format!(
+            "{} {:.2}% of pixels (ΔE2000 of the lift to zero: {:.1} at most)",
+            space.name, n.share, n.change.max
+        )
+    });
+    format!("negative: {}", cells.join(", "))
+}
+
 pub fn report(data: &Reference) -> String {
     let d65 = data.illuminants.get("D65");
     let patches: Vec<Vec3> = data

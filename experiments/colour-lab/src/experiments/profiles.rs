@@ -4,9 +4,10 @@
 use std::fmt::Write;
 
 use super::{Summary, percentile};
-use crate::dcp::{Profile, colour_stages};
+use crate::dcp::{Profile, ToneCurve, colour_stages};
 use crate::math::{Vec3, scale};
 use crate::perceptual::{Polar, oklab, wrap_degrees};
+use crate::render::Renderer;
 use crate::spaces::{D65, RgbSpace};
 use crate::spectral::Reference;
 
@@ -37,7 +38,10 @@ fn saturation(p: Polar) -> f64 {
 /// The camera input is synthesised so that the profile's own matrices give the
 /// true colour. That isolates the tables and the curve from the matrices.
 pub fn separation(data: &Reference, profile: &Profile, white: Vec3) -> Option<Separation> {
-    let curve = profile.curve.as_ref()?;
+    let curve = profile
+        .curve
+        .clone()
+        .unwrap_or_else(ToneCurve::adobe_default);
     let look = profile.look.as_ref()?;
     let conversion = profile.conversion(white)?;
     let to_camera = conversion.matrix.inverse()?;
@@ -89,20 +93,22 @@ pub fn report(data: &Reference, profiles: &[(String, Profile)]) -> String {
     let mut out = String::from("## LookTable and tone curve\n\n");
     let _ = writeln!(
         out,
-        "| Profile | V steps | Look: hue mean / max | Look: saturation mean / max | Interaction 95%: hue | Interaction 95%: saturation | Saturation, median: look alone | curve alone | look and curve | Curve alone: hue 95% |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+        "| Profile | Curve | V steps | Look: hue mean / max | Look: saturation mean / max | Interaction 95%: hue | Interaction 95%: saturation | Saturation, median: look alone | curve alone | look and curve | Curve alone: hue 95% |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
     );
     for (name, profile) in profiles {
         let measured = separation(data, profile, profile.neutral_for(D65));
         let (Some(s), Some(look)) = (measured, &profile.look) else {
-            let _ = writeln!(
-                out,
-                "| {name} | no LookTable with a curve | | | | | | | | |"
-            );
+            let _ = writeln!(out, "| {name} | no LookTable | | | | | | | | | |");
             continue;
         };
         let _ = writeln!(
             out,
-            "| {name} | {} | {:.1}° / {:.1}° | {:.0}% / {:.0}% | {:.1}° | {:.0}% | {:+.0}% | {:+.0}% | {:+.0}% | {:.1}° |",
+            "| {name} | {} | {} | {:.1}° / {:.1}° | {:.0}% / {:.0}% | {:.1}° | {:.0}% | {:+.0}% | {:+.0}% | {:+.0}% | {:.1}° |",
+            if profile.curve.is_some() {
+                "own"
+            } else {
+                "Adobe default"
+            },
             look.value_divisions(),
             s.look_hue.mean,
             s.look_hue.max,
@@ -117,4 +123,36 @@ pub fn report(data: &Reference, profiles: &[(String, Profile)]) -> String {
         );
     }
     out
+}
+
+/// Colour of one rendering against another, pixel by pixel.
+pub struct Match {
+    /// Hue difference in degrees, mean and 95th percentile.
+    pub hue: f64,
+    pub hue_95: f64,
+    /// Median change of saturation in percent, and its 5th and 95th percentiles.
+    pub saturation: [f64; 3],
+}
+
+/// Compare the colour of two display renderings of one scene, whatever their tone.
+///
+/// Pixels that are nearly grey, black or white in either one have no reliable hue
+/// and are left out. Saturation is Oklab chroma over lightness.
+pub fn compare(scene_a: &[Vec3], a: &Renderer, scene_b: &[Vec3], b: &Renderer) -> Option<Match> {
+    let display = RgbSpace::rec709();
+    let seen = |r: &Renderer, rgb: Vec3| oklab(display.to_xyz.apply(r.render(rgb)));
+    let (mut hue, mut saturations) = (Vec::new(), Vec::new());
+    for (&pa, &pb) in scene_a.iter().zip(scene_b).step_by(23) {
+        let (ca, cb) = (seen(a, pa), seen(b, pb));
+        let usable = |c: Polar| c.c > 0.03 && (0.15..0.9).contains(&c.l);
+        if usable(ca) && usable(cb) {
+            hue.push(wrap_degrees(ca.h - cb.h).abs());
+            saturations.push(100.0 * (saturation(ca) / saturation(cb)).ln());
+        }
+    }
+    (hue.len() > 100).then(|| Match {
+        hue: Summary::of(&hue).mean,
+        hue_95: percentile(&hue, 0.95),
+        saturation: [0.05, 0.5, 0.95].map(|q| percentile(&saturations, q)),
+    })
 }

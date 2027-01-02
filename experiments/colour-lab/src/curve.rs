@@ -201,6 +201,13 @@ impl Curve {
         Ok(Curve::LogLogistic { s, c, nu: lo })
     }
 
+    /// Slope of log output against log input at a scene luminance.
+    pub fn contrast_at(&self, y: f64) -> f64 {
+        const STEP: f64 = 0.01;
+        let (low, high) = (self.apply(y * (1.0 - STEP)), self.apply(y * (1.0 + STEP)));
+        (high / low).ln() / ((1.0 + STEP) / (1.0 - STEP)).ln()
+    }
+
     /// Display luminance for a scene luminance `y` (middle grey at 0.18).
     ///
     /// Zero, negative and NaN give black; infinity gives white.

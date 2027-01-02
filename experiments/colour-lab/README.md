@@ -18,6 +18,11 @@ cargo run --release -- develop photo.orf out/photo --ev 1.0
 cargo run --release -- develop photo.orf out/cobalt --dcp private/standard.dcp
 ```
 
+Options of `develop`: `--ev auto` applies a simplified DEV-25; `--match` exposes every
+candidate to the same mean L\* as A, needed for a fair look; `--fade` and `--saturation`
+set the colour of A and B; `--no-look` leaves out the LookTable; `--size` sets the longest
+side. With `--dcp` it also renders the curve of the profile and measures A and B against it.
+
 `develop` writes one PNG per candidate. It adapts black and white to the
 photograph (DEV-26) and makes one pixel from each 2x2 Bayer cell, so the image has
 half the width and height. Demosaicing is a question for M1. Without a DCP it uses

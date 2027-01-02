@@ -183,13 +183,46 @@ impl CameraImage {
         neutral_to_xy(self.neutral, |k| warm.lerp(cool, cool_weight(k))).map(mccamy_cct)
     }
 
+    /// Average blocks of pixels until the longest side is at most `longest`.
+    pub fn reduce(self, longest: usize) -> CameraImage {
+        let step = self.width.max(self.height).div_ceil(longest.max(1));
+        let (width, height) = (self.width / step, self.height / step);
+        if step == 1 || width == 0 || height == 0 {
+            return self;
+        }
+        let mut pixels = Vec::with_capacity(width * height);
+        for y in 0..height {
+            for x in 0..width {
+                let mut sum = [0.0; 3];
+                for i in 0..step * step {
+                    let (column, row) = (x * step + i % step, y * step + i / step);
+                    let pixel = self.pixels[row * self.width + column];
+                    for c in 0..3 {
+                        sum[c] += pixel[c];
+                    }
+                }
+                pixels.push(scale(sum, 1.0 / (step * step) as f64));
+            }
+        }
+        CameraImage {
+            width,
+            height,
+            pixels,
+            ..self
+        }
+    }
+
     /// Convert to the scene space. `ev` is the exposure set by the photographer.
     ///
     /// Channels are clipped where the first one saturates after white balance: the
     /// highlight reconstruction of DEV-27 does not exist yet, and a clipped neutral is
     /// better for judging tone than a magenta one.
     pub fn to_scene(&self, colour: &CameraColour, ev: f64) -> Result<SceneImage, String> {
-        let gain = ev.exp2();
+        let offset = match colour {
+            CameraColour::Dcp { profile, .. } => profile.exposure_offset,
+            CameraColour::Matrices(_) => 0.0,
+        };
+        let gain = (ev + offset).exp2();
         let singular = "the camera matrices cannot be inverted";
         let to_scene = RgbSpace::prophoto().to(&RgbSpace::rec2020());
         let (conversion, look): (Conversion, Option<&HsvTable>) = match colour {
@@ -265,6 +298,22 @@ pub fn adapt(image: &SceneImage) -> (f64, f64) {
         percentile(&evs, 0.005).clamp(-10.0, -5.0),
         percentile(&evs, 0.995).clamp(3.0, 7.0),
     )
+}
+
+/// Exposure in EV that brings the log-average of the luminances between the 10th and
+/// 90th percentiles to middle grey, limited to 2 EV: a simplified DEV-25, without its
+/// rules for night and backlight.
+pub fn automatic_exposure(image: &SceneImage) -> f64 {
+    let space = RgbSpace::rec2020();
+    let mut evs: Vec<f64> = image
+        .pixels
+        .iter()
+        .step_by(7)
+        .map(|rgb| (space.luminance(*rgb).max(1e-6) / 0.18).log2())
+        .collect();
+    evs.sort_by(f64::total_cmp);
+    let middle = &evs[evs.len() / 10..evs.len() - evs.len() / 10];
+    (-middle.iter().sum::<f64>() / middle.len().max(1) as f64).clamp(-2.0, 2.0)
 }
 
 #[cfg(test)]

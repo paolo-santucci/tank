@@ -5,7 +5,13 @@
 //! TIFF structure whose magic number is `RC`. It is untrusted: every offset and
 //! count is checked.
 //!
-//! Written without access to the text of the specification: still to be verified.
+//! Checked against the text of the specification on 2027-01-02. Refused: profiles with
+//! three calibrations or a high dynamic range. Two departures are deliberate:
+//!
+//! - A table may return a value above 1. The specification clips it there, but the
+//!   scene must stay unbounded until the tone renderer.
+//! - Automatic black subtraction (`DefaultBlackRender`) is a choice of each converter
+//!   and is not applied.
 
 use crate::math::{Mat3, Vec3, scale};
 use crate::spaces::{BRADFORD, D50, RgbSpace, Xy, adaptation, chromaticity, mccamy_cct, white_xyz};
@@ -37,6 +43,8 @@ pub struct Profile {
     calibrations: Vec<Calibration>,
     pub look: Option<HsvTable>,
     pub curve: Option<ToneCurve>,
+    /// Exposure in EV that the profile adds (`BaselineExposureOffset`).
+    pub exposure_offset: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -188,7 +196,8 @@ impl<'a> Tiff<'a> {
             hues,
             saturations,
             values,
-            srgb_value: srgb,
+            // The encoding does not apply to a table without value divisions.
+            srgb_value: srgb && values > 1,
             data: data
                 .as_chunks::<3>()
                 .0
@@ -217,6 +226,15 @@ fn illuminant_kelvin(code: f64) -> Option<f64> {
 impl Profile {
     pub fn parse(bytes: &[u8]) -> Result<Profile, DcpError> {
         let tiff = Tiff::open(bytes)?;
+        // ColorMatrix3 and the high dynamic range flag of ProfileDynamicRange.
+        if tiff.entries.iter().any(|e| e.0 == 52531) {
+            return Err(DcpError::Invalid("three calibrations are not supported"));
+        }
+        if let Some(&(_, _, count, start)) = tiff.entries.iter().find(|e| e.0 == 52551)
+            && (count < 4 || tiff.u16(start + 2)? != 0)
+        {
+            return Err(DcpError::Invalid("high dynamic range is not supported"));
+        }
         let mut calibrations = Vec::new();
         // Tags of the first and second calibration: illuminant, ColorMatrix,
         // ForwardMatrix, HueSatMap data.
@@ -249,6 +267,10 @@ impl Profile {
             calibrations,
             look: tiff.table(50981, 50982, 51108)?,
             curve,
+            exposure_offset: tiff
+                .numbers(51109)?
+                .and_then(|v| v.first().copied())
+                .unwrap_or(0.0),
         })
     }
 
@@ -307,7 +329,9 @@ impl Profile {
         ));
         let hue_sat = match (&warm.hue_sat, &cool.hue_sat) {
             (Some(a), Some(b)) => a.blend(b, t as f32),
-            _ => None,
+            // A single table serves every white balance.
+            (Some(only), None) | (None, Some(only)) => Some(only.clone()),
+            (None, None) => None,
         };
         Some(Conversion {
             matrix: d50_to_prophoto.then_after(&to_d50),
@@ -449,7 +473,7 @@ fn srgb_decode(v: f64) -> f64 {
 }
 
 /// ProfileToneCurve: points joined by a natural cubic spline.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct ToneCurve {
     x: Vec<f64>,
     y: Vec<f64>,
@@ -481,6 +505,31 @@ impl ToneCurve {
         second[0] = 0.0;
         second[n - 1] = 0.0;
         Ok(ToneCurve { x, y, second })
+    }
+
+    /// The curve that Adobe's software applies when a profile has none.
+    ///
+    /// Spline through 14 of the 1025 points of `dng_tone_curve_acr3_default` in the
+    /// DNG SDK 1.4, `dng_render.cpp`: an approximation for comparisons.
+    pub fn adobe_default() -> ToneCurve {
+        const POINTS: [(f64, f64); 14] = [
+            (0.0, 0.0),
+            (16.0, 0.01485),
+            (32.0, 0.04002),
+            (64.0, 0.10433),
+            (96.0, 0.17901),
+            (128.0, 0.25961),
+            (184.0, 0.38742),
+            (256.0, 0.52069),
+            (384.0, 0.69035),
+            (512.0, 0.80486),
+            (640.0, 0.88453),
+            (768.0, 0.93986),
+            (896.0, 0.97702),
+            (1024.0, 1.0),
+        ];
+        let numbers: Vec<f64> = POINTS.iter().flat_map(|p| [p.0 / 1024.0, p.1]).collect();
+        ToneCurve::new(&numbers).expect("the points are in ascending order")
     }
 
     fn at(&self, v: f64) -> f64 {
@@ -579,6 +628,16 @@ mod tests {
         for (a, b) in out.iter().zip([0.7, 0.3, 0.2]) {
             assert!((a - b).abs() < 1e-12);
         }
+    }
+
+    #[test]
+    fn default_curve_is_monotone_and_brightens_grey() {
+        let curve = ToneCurve::adobe_default();
+        let levels: Vec<f64> = (0..=1000)
+            .map(|i| curve.at(f64::from(i) / 1000.0))
+            .collect();
+        assert!(levels.windows(2).all(|w| w[1] >= w[0]));
+        assert!((levels[180] - 0.387).abs() < 0.005);
     }
 
     #[test]

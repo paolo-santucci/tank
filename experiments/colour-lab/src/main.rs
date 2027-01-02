@@ -17,9 +17,10 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use curve::{Axis, Curve, CurveError, CurveParams};
-use dcp::Profile;
+use dcp::{Profile, ToneCurve};
+use experiments::profiles::compare;
 use image::SceneImage;
-use perceptual::Cam16;
+use perceptual::{Cam16, delta_e_2000, lab};
 use raw::{Adaptation, CameraColour};
 use render::{Colour, Method, Renderer, load_aces2};
 use spaces::RgbSpace;
@@ -29,8 +30,8 @@ const USAGE: &str = "usage:
   colour-lab report                     measure everything that needs no photograph
   colour-lab chart <folder>             render the synthetic chart
   colour-lab profiles <file.dcp>...     measure LookTable and curve of DCP profiles
-  colour-lab develop <raw> <folder> [--ev N] [--contrast N] [--limit N] [--fade N]
-                     [--dcp file] [--no-look]
+  colour-lab develop <raw> <folder> [--ev N|auto] [--contrast N] [--limit N] [--fade N]
+                     [--saturation N] [--dcp file] [--no-look] [--size N] [--match]
                                         render a RAW file with every candidate";
 
 fn main() -> ExitCode {
@@ -80,6 +81,7 @@ fn chart(folder: &Path) -> Result<(), String> {
         folder,
         &CurveParams::default(),
         Colour::default(),
+        false,
     )
 }
 
@@ -107,28 +109,44 @@ fn read_profile(path: &Path) -> Result<Profile, String> {
 }
 
 fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
-    let (mut ev, mut contrast) = (0.0, CurveParams::default().contrast);
+    let (mut ev, mut contrast) = (Some(0.0), CurveParams::default().contrast);
+    let mut size = 1300;
     let (mut dcp, mut look) = (None::<PathBuf>, true);
     let mut treatment = Colour::default();
+    let mut matched = false;
     let mut rest = options.iter();
     while let Some(option) = rest.next() {
         let mut value = || rest.next().ok_or(format!("{option} needs a value"));
         let number = |v: &str| v.parse::<f64>().map_err(|e| format!("{v}: {e}"));
         match *option {
-            "--ev" => ev = number(value()?)?,
+            "--ev" => {
+                let text = value()?;
+                ev = if *text == "auto" {
+                    None
+                } else {
+                    Some(number(text)?)
+                };
+            }
+            "--size" => size = number(value()?)? as usize,
             "--contrast" => contrast = number(value()?)?,
             "--limit" => treatment.limit_power = number(value()?)?,
             "--fade" => treatment.highlight_fade = number(value()?)?,
+            "--saturation" => treatment.saturation = number(value()?)?,
             "--dcp" => dcp = Some(value()?.into()),
             "--no-look" => look = false,
+            "--match" => matched = true,
             _ => return Err(USAGE.into()),
         }
     }
-    let in_range = treatment.limit_power >= 1.0 && (0.0..=1.0).contains(&treatment.highlight_fade);
-    if !in_range || !ev.is_finite() {
-        return Err("--limit starts at 1, --fade goes from 0 to 1, --ev is a number".into());
+    let in_range = treatment.limit_power >= 1.0
+        && (0.0..=1.0).contains(&treatment.highlight_fade)
+        && (0.0..=3.0).contains(&treatment.saturation);
+    if !in_range || ev.is_some_and(|v| !v.is_finite()) {
+        return Err(
+            "--limit starts at 1, --fade goes from 0 to 1, --saturation from 0 to 3, --ev is a number or auto".into(),
+        );
     }
-    let camera = raw::read(file)?;
+    let camera = raw::read(file)?.reduce(size);
     println!(
         "{}: {} x {}, as-shot white {:.0} K",
         camera.model,
@@ -141,6 +159,11 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
         Some(profile) => CameraColour::Dcp { profile, look },
         None => CameraColour::Matrices(Adaptation::Cat16),
     };
+    let ev = match ev {
+        Some(ev) => ev,
+        None => raw::automatic_exposure(&camera.to_scene(&colour, 0.0)?),
+    };
+    println!("exposure {ev:+.2} EV");
     let scene = camera.to_scene(&colour, ev)?;
     let (black_ev, white_ev) = raw::adapt(&scene);
     println!("black {black_ev:+.1} EV, white {white_ev:+.1} EV, contrast {contrast}");
@@ -150,10 +173,50 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
         white_ev,
         ..CurveParams::default()
     };
-    write_all(&scene, folder, &params, treatment)?;
-    if profile.is_some() {
+    write_all(&scene, folder, &params, treatment, matched)?;
+    if let Some(profile) = &profile {
+        let own = profile.curve.clone();
+        let curve = own.unwrap_or_else(ToneCurve::adobe_default);
+        let display = RgbSpace::rec709();
+        let reference = Renderer::new("profile", Method::Profile(curve), treatment, display);
+        let aces2 = None;
+        let ours = experiments::renderers::line_up(lightness_curve(&params)?, treatment, aces2);
+        // The reference has its own idea of middle grey: compare at equal lightness.
+        let offset = if matched {
+            scene.matching_ev(&reference, scene.mean_lightness(&ours[0], 0.0))
+        } else {
+            0.0
+        };
+        let target = scene.exposed(offset);
+        target.write_png(&reference, &folder.join("profile-curve.png"))?;
+        println!("profile curve: {offset:+.2} EV");
+        let plain = camera.to_scene(
+            &CameraColour::Dcp {
+                profile,
+                look: false,
+            },
+            ev,
+        )?;
+        for (label, pixels) in [("with LookTable", &scene), ("without LookTable", &plain)] {
+            for renderer in &ours[..2] {
+                let Some(m) = compare(&pixels.pixels, renderer, &target.pixels, &reference) else {
+                    println!("{} {label}: too few colours to compare", renderer.name);
+                    continue;
+                };
+                println!(
+                    "{} {label}, against LookTable and profile curve: hue {:.1}° mean, {:.1}° at 95%; saturation {:+.0}% (5% {:+.0}, 95% {:+.0})",
+                    renderer.name,
+                    m.hue,
+                    m.hue_95,
+                    m.saturation[1],
+                    m.saturation[0],
+                    m.saturation[2]
+                );
+            }
+        }
         return Ok(());
     }
+    println!("{}", experiments::working_space::photograph(&scene.pixels));
     // The same photograph with the DNG adaptation, to compare with CAT16.
     let dng = camera.to_scene(&CameraColour::Matrices(Adaptation::Dng), ev)?;
     let curve = lightness_curve(&params)?;
@@ -162,6 +225,17 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
         Method::A(curve),
         Colour::default(),
         RgbSpace::rec709(),
+    );
+    let display = RgbSpace::rec709();
+    let seen = |rgb| lab(display.to_xyz.apply(renderer.render(rgb)));
+    let pairs = scene.pixels.iter().zip(&dng.pixels).step_by(23);
+    let gaps: Vec<f64> = pairs
+        .map(|(a, b)| delta_e_2000(seen(*a), seen(*b)))
+        .collect();
+    println!(
+        "CAT16 against DNG adaptation: ΔE2000 {:.1} median, {:.1} at 95%",
+        experiments::percentile(&gaps, 0.5),
+        experiments::percentile(&gaps, 0.95)
     );
     dng.write_png(&renderer, &folder.join("a-dng-adaptation.png"))
 }
@@ -192,6 +266,7 @@ fn write_all(
     folder: &Path,
     params: &CurveParams,
     colour: Colour,
+    matched: bool,
 ) -> Result<(), String> {
     std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
     let lightness = lightness_curve(params)?;
@@ -211,9 +286,17 @@ fn write_all(
         }
         Err(e) => eprintln!("no luminance curve for these settings: {e:?}"),
     }
+    let target = scene.mean_lightness(&renderers[0], 0.0);
     for renderer in &renderers {
         let name = renderer.name.to_lowercase().replace([' ', '.'], "-");
-        scene.write_png(renderer, &folder.join(format!("{name}.png")))?;
+        let path = folder.join(format!("{name}.png"));
+        if matched {
+            let ev = scene.matching_ev(renderer, target);
+            println!("{}: {ev:+.2} EV to match A", renderer.name);
+            scene.exposed(ev).write_png(renderer, &path)?;
+        } else {
+            scene.write_png(renderer, &path)?;
+        }
     }
     Ok(())
 }

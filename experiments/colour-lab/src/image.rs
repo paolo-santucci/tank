@@ -5,6 +5,7 @@ use std::path::Path;
 
 use crate::dcp::srgb_encode;
 use crate::math::{Vec3, scale};
+use crate::perceptual::lightness;
 use crate::render::Renderer;
 use crate::spaces::RgbSpace;
 use crate::spectral::Reference;
@@ -17,6 +18,44 @@ pub struct SceneImage {
 }
 
 impl SceneImage {
+    /// Mean L* of the rendering, on a sample of the pixels exposed by `ev`.
+    pub fn mean_lightness(&self, renderer: &Renderer, ev: f64) -> f64 {
+        let display = RgbSpace::rec709();
+        let gain = ev.exp2();
+        let sample = self.pixels.iter().step_by(97);
+        let count = sample.len().max(1) as f64;
+        sample
+            .map(|rgb| lightness(display.luminance(renderer.render(scale(*rgb, gain)))))
+            .sum::<f64>()
+            / count
+    }
+
+    /// Exposure change within 3 EV that gives a rendering the mean L* asked for.
+    ///
+    /// Renderers place middle grey differently, and the brighter of two images looks
+    /// better whatever its colours are. Mean lightness never falls with exposure, so
+    /// a bisection finds the match.
+    pub fn matching_ev(&self, renderer: &Renderer, target: f64) -> f64 {
+        let (mut lo, mut hi) = (-3.0, 3.0);
+        for _ in 0..14 {
+            let mid = (lo + hi) / 2.0;
+            if self.mean_lightness(renderer, mid) < target {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        (lo + hi) / 2.0
+    }
+
+    pub fn exposed(&self, ev: f64) -> SceneImage {
+        SceneImage {
+            width: self.width,
+            height: self.height,
+            pixels: self.pixels.iter().map(|p| scale(*p, ev.exp2())).collect(),
+        }
+    }
+
     /// Render with one renderer and write an 8-bit sRGB PNG.
     pub fn write_png(&self, renderer: &Renderer, path: &Path) -> Result<(), String> {
         let threads = std::thread::available_parallelism().map_or(1, usize::from);

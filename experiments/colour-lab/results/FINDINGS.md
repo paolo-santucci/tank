@@ -1,6 +1,7 @@
 # Findings of M0 on colour and tone
 
-- Status: **provisional**. No photograph, Cobalt profile or monitor has been used yet.
+- Status: **provisional**. Ten ORF photographs of Paolo's have been used; they stay private.
+  Nothing has been judged on the calibrated monitor yet (TEST-2).
 - Nothing here is a decision. Recommendations are hypotheses until Paolo decides.
 - Measured on 2027-01-02. Full tables: [measurements.md](measurements.md),
   [public-profiles.md](public-profiles.md).
@@ -9,11 +10,11 @@
 
 | Question | Starting hypothesis | Evidence so far | Still missing |
 | --- | --- | --- | --- |
-| Tone renderer | A | B holds hue better; typical colours differ little | Paolo's choice on photographs |
-| Curve axis | Luminance Y | Against the hypothesis: L\* works at ordinary white points, Y does not | Comparison on photographs |
-| Working space | Linear Rec.2020 | A tie with ACEScg | Negative values in real files |
-| Adaptation without a DCP | CAT16 | Against the hypothesis: the DNG method is better in daylight and tungsten, LED is mixed | Photographs in tungsten and LED light |
-| Cobalt colour and tone curve | Separable | Not in public profiles: their LookTable partly cancels the curve | The Cobalt profiles |
+| Tone renderer | A | B holds hue better; typical colours differ little | Paolo's choice on his monitor |
+| Curve axis | Luminance Y | Against the hypothesis: L\* works at ordinary white points, the same sigmoid on Y does not | Paolo's choice on his monitor |
+| Working space | Linear Rec.2020 | A tie with ACEScg, on photographs too | Nothing known |
+| Adaptation without a DCP | CAT16 | Against the hypothesis: the DNG method is better in daylight and tungsten, LED is mixed. On photographs the two are hard to tell apart | A colour chart in tungsten and LED light |
+| Cobalt colour and tone curve | Separable | Not in public profiles: their LookTable partly cancels the curve. Cobalt was measured privately | Paolo's decision on what to publish |
 
 ![Exposure sweeps from -6 to +6 EV](chart.png)
 
@@ -48,16 +49,25 @@ Both use the same curve and the same soft gamut limit. Only the colour model dif
 - **Common weakness.** Both hold saturation up to about +1 EV and then lose it quickly:
   74% and 72% at +2 EV, 31% and 32% at +3 EV. ACES 2.0 and AgX fade more gradually. In the chart
   this shows as a bright crest on orange, red and cyan before they turn pale. A softer
-  gamut limit barely helps and costs midtone saturation. The highlight path needs work
-  before Paolo compares the renderers on photographs.
+  gamut limit barely helps and costs midtone saturation. `--fade` makes chroma follow the
+  compression of the curve instead: at 0.5 near-white surfaces lose their colour cast, at the
+  price of some saturation at 0 EV. It hardly changes the measured roughness.
 - **White.** The curve reaches display white with a slope, which leaves a small kink
   there. An end that approaches white is an alternative to test.
+
+- **Saturation.** A and B keep the saturation of the scene, while a curve applied to RGB
+  channels raises it with contrast. Replacing such a curve with A or B makes colours duller
+  at equal brightness. `--saturation` gives it back as a separate control.
+- **Brightness.** Each renderer places middle grey differently. `--match` exposes every
+  one to the mean L\* of A, or the brighter image wins for the wrong reason.
 
 ## Working space
 
 - None of the 214 reflectances has a negative component in either space.
 - On the whole RGB cube of the E-M1 Mark III matrix, 24.4% of the colours are negative
   in Rec.2020 and 22.7% in ACEScg. The worst cases are identical.
+- Above -6 EV, nine of the ten photographs have at most 0.34% of their pixels negative in
+  Rec.2020 and 0.24% in ACEScg. An interior with coloured LED light has 7.4% and 6.4%.
 - Hue errors of operations done channel by channel differ by 0.1° on average.
 
 Rec.2020 has the D65 white of the display, so it avoids one adaptation. Nothing measured
@@ -79,6 +89,10 @@ Foveon one. DEV-37 says to keep one method if CAT16 brings no visible advantage.
 that way, but they measure colorimetry, not appearance. No Olympus sensitivities were
 available.
 
+On the ten photographs, between 3160 and 5400 K, the two methods differ by a median ΔE2000 of
+0.1 to 0.3, and of 0.8 (1.8 at the 95th percentile) in the warmest one. This shows distance,
+not which one is right.
+
 ## LookTable and tone curve
 
 The reader opened all 156 DCP files that Ubuntu ships with RawTherapee 5.10; 72 have
@@ -93,12 +107,20 @@ the curve, as DEV-15 says, would leave such a profile less saturated than intend
 Most of these files come from one author, so they **say nothing about Cobalt**. They
 show what to look for. If Cobalt behaves the same way, DEV-15 needs a new discussion.
 
+## Reading DCP files
+
+The code follows the text of DNG 1.7.1.0, with two departures: LookTable values above 1 are
+not clipped, and no automatic black subtraction is applied. A profile without a
+`ProfileToneCurve` is not a linear profile: Adobe software then uses its own default curve.
+DEV-15 does not say what enabling the curve does in that case.
+
 ## Limits
 
 - Simulated reflectances and cameras have no noise, lens flare or clipped channels.
 - The camera response is synthesised from each profile's own matrices, so the profile
   test sees the tables and the curve, not the accuracy of the matrices.
-- `develop` is tested on a generated DNG only. No ORF file has been decoded.
+- Photographs are reduced and have no demosaicing, highlight reconstruction or sharpening.
+  FlashRaw decoded all ten; its output was not compared with Rawler's.
+- Automatic exposure is a simplified DEV-25.
+- The Adobe default curve is a spline through 14 of its 1025 published points.
 - Output was rendered for an sRGB display, not for Paolo's monitor profile.
-- The DCP code has not been checked against the text of the DNG specification, which was
-  out of reach. Its order of operations must be verified before it is used on Cobalt.

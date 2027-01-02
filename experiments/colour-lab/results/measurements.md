@@ -126,7 +126,7 @@ Exposure sweeps of every reflectance and saturated colour, from -8 to +8 EV in s
 
 ### Strength of the gamut limit
 
-Roughness of chroma up to +4 EV against median saturation kept at 0 and +2 EV. Power is the exponent of the soft limit; fade is the chroma removed at white.
+Roughness of chroma up to +4 EV against median saturation kept at 0 and +2 EV. Power is the exponent of the soft limit; fade is how far chroma follows the compression of the highlights.
 
 | Renderer | Power | Fade | Roughness of chroma | Saturation at 0 EV | at +2 EV |
 | --- | --- | --- | --- | --- | --- |
@@ -134,14 +134,14 @@ Roughness of chroma up to +4 EV against median saturation kept at 0 and +2 EV. P
 | B | 8 | 0 | 4.61 | 100% | 78% |
 | A | 4 | 0 | 3.92 | 95% | 74% |
 | B | 4 | 0 | 3.17 | 96% | 72% |
+| A | 4 | 0.3 | 3.91 | 88% | 62% |
+| B | 4 | 0.3 | 3.04 | 88% | 61% |
+| A | 4 | 0.6 | 3.89 | 83% | 47% |
+| B | 4 | 0.6 | 3.04 | 83% | 47% |
+| A | 4 | 1 | 3.52 | 79% | 36% |
+| B | 4 | 1 | 3.01 | 80% | 34% |
 | A | 2 | 0 | 3.87 | 81% | 61% |
 | B | 2 | 0 | 3.03 | 82% | 60% |
-| A | 2 | 0.5 | 3.74 | 79% | 55% |
-| B | 2 | 0.5 | 3.00 | 79% | 52% |
-| A | 1.5 | 0 | 3.75 | 72% | 55% |
-| B | 1.5 | 0 | 2.98 | 74% | 53% |
-| A | 1.2 | 0 | 3.57 | 64% | 49% |
-| B | 1.2 | 0 | 2.89 | 65% | 47% |
 
 ### Distance between A and B
 
