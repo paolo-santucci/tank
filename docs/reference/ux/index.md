@@ -2,7 +2,19 @@
 
 Criteria for every choice about Tank's interface: layout, controls, feedback, wording, shortcuts, visual style and the way an AI client acts in the app. It combines research on photographic and creative software, accessibility standards, conventions of existing RAW developers and the GNOME Human Interface Guidelines (HIG).
 
-**This wiki gives criteria. It does not decide Tank's interface.** Specifications approved by Paolo and accepted ADRs win over any page here. libadwaita is Tank's preferred toolkit, not a confirmed one, so most rules are toolkit-neutral and the widget names are kept in [gnome-widgets](gnome-widgets.md).
+**This wiki gives criteria. It does not decide Tank's interface.** Specifications approved by Paolo and accepted ADRs win over any page here.
+
+## When the GNOME HIG applies
+
+The graphical toolkit is not chosen yet. Paolo decided on 2027-01-02 that the HIG is a constraint **only if Tank uses libadwaita**.
+
+| Situation | Rules labelled `hig` only | Rules with any other label |
+| --- | --- | --- |
+| libadwaita chosen | Follow them | Follow them, by weight of the label |
+| Another toolkit chosen | No longer binding. Use one only if it is good for Tank on its own merits, and do not cite GNOME as the reason | Still valid; ignore the `hig` part |
+| Toolkit still open (now) | Note them, but do not treat them as settled or use them to exclude a toolkit | Valid |
+
+[gnome-hig](gnome-hig.md) and [gnome-widgets](gnome-widgets.md) matter only with libadwaita. The [accessibility](accessibility.md) targets hold with every toolkit, including those whose only source here is the HIG. If another toolkit is chosen, add its own guidelines as a source and review the `hig` rules one by one.
 
 ## How to use it
 
@@ -28,8 +40,8 @@ Criteria for every choice about Tank's interface: layout, controls, feedback, wo
 | Contrast, focus, screen reader, motion, target size | [accessibility](accessibility.md) |
 | Labels, messages, terminology, translation | [writing](writing.md) |
 | MCP server, permissions, actions taken by a model | [ai-assisted-use](ai-assisted-use.md) |
-| What the HIG says | [gnome-hig](gnome-hig.md) |
-| Which GNOME widget to use | [gnome-widgets](gnome-widgets.md) |
+| What the HIG says (libadwaita only) | [gnome-hig](gnome-hig.md) |
+| Which GNOME widget to use (libadwaita only) | [gnome-widgets](gnome-widgets.md) |
 | Photo-software habit against GNOME rule | [convention-conflicts](convention-conflicts.md) |
 | Map, Print and Tethering workspaces | [later-workspaces](later-workspaces.md) |
 | Reviewing a screen or a pull request | [review-checklist](review-checklist.md) |
@@ -42,7 +54,7 @@ Every rule carries one or more labels, so a strong requirement is not confused w
 | Label | Meaning | Weight |
 | --- | --- | --- |
 | `standard` | Accessibility or technical standard | Depart only with a written reason |
-| `hig` | GNOME HIG, paraphrased | Follow on GNOME unless a page here explains the exception |
+| `hig` | GNOME HIG, paraphrased | Binding only if libadwaita is chosen; see [above](#when-the-gnome-hig-applies) |
 | `study` | Finding of a cited study | Strong for the situation studied; check that Tank's is similar |
 | `guide` | Published expert guidance | Good default |
 | `convention` | Behaviour of existing photo software | Useful for familiarity; not proof of quality |

@@ -13,3 +13,7 @@ Known gaps:
 - Monitor colour management on GNOME not verified by experiment.
 - Map, Print and Tethering only sketched.
 - No rule has been tested in Tank, because there is no interface yet.
+
+## [2027-01-02] decision | The HIG binds only with libadwaita
+
+Paolo decided that, if a toolkit other than libadwaita is chosen, the GNOME HIG is no longer a constraint. The index now explains how to read `hig` rules in each case, and the GNOME pages, the conflict table and the checklist carry the condition. Accessibility targets do not depend on the toolkit, which is still open.

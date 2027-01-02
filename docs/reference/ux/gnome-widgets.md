@@ -1,6 +1,6 @@
 # GNOME widget map
 
-Summary: candidate widgets for Tank's needs, useful **only if libadwaita is confirmed**. Checked on 2027-01-01 against the libadwaita source (release 1.10.0 in `NEWS`) and the HIG source. The HIG can lag behind the library, so confirm names in the [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/) and [GTK](https://docs.gtk.org/gtk4/) documentation before coding, and check the minimum version of the chosen runtime.
+Summary: candidate widgets for Tank's needs, useful [only if libadwaita is chosen](index.md#when-the-gnome-hig-applies). Checked on 2027-01-01 against the libadwaita source (release 1.10.0 in `NEWS`) and the HIG source. The HIG can lag behind the library, so confirm names in the [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/) and [GTK](https://docs.gtk.org/gtk4/) documentation before coding, and check the minimum version of the chosen runtime.
 
 | Need | Candidate | Note |
 | --- | --- | --- |

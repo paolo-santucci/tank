@@ -33,7 +33,7 @@ Summary: go through it before presenting a screen, a specification or an interfa
 
 - [ ] Photographer's terms, units, localizable strings, buttons that name the result? (WRI)
 - [ ] Text aligned, figures steady, icons recognisable, no layout shift? (VIS)
-- [ ] Is every departure from GNOME deliberate and recorded? (CNF)
+- [ ] With libadwaita only: is every departure from GNOME deliberate and recorded? (CNF)
 
 ## Model access
 

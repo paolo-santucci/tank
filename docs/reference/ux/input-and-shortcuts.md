@@ -5,7 +5,7 @@ Summary: keyboard, pointer, scroll and touch. Conflicts between photo habits and
 ## Keyboard
 
 - **INP-1. Every action works from the keyboard,** including moving files, curves and pickers. `hig` `standard` [hig-keyboard](sources.md#hig-keyboard), [wcag-dragging](sources.md#wcag-dragging)
-- **INP-2. Use the GNOME standard shortcut when one exists:** Ctrl+Z and Shift+Ctrl+Z, Ctrl+A, Ctrl+F, Ctrl+comma, F9 for a side pane, F10 for the menu, Ctrl+? for the shortcut list, Alt+Left for Back. `hig` [hig-keyboard-reference](sources.md#hig-keyboard-reference)
+- **INP-2. With libadwaita, use the GNOME standard shortcut when one exists:** Ctrl+Z and Shift+Ctrl+Z, Ctrl+A, Ctrl+F, Ctrl+comma, F9 for a side pane, F10 for the menu, Ctrl+? for the shortcut list, Alt+Left for Back. `hig` [hig-keyboard-reference](sources.md#hig-keyboard-reference)
 - **INP-3. Never use Super, and do not use Alt for shortcuts,** except the standard ones. Alt belongs to access keys. `hig` [hig-keyboard](sources.md#hig-keyboard)
 - **INP-4. Tab moves focus.** Do not assign another function to it. `hig` [hig-keyboard](sources.md#hig-keyboard)
 - **INP-5. Single-letter shortcuts are allowed with conditions.** They must be possible to turn off or remap, or work only while the related area has focus, and they must not fire while text is being typed. `standard` [wcag-character-keys](sources.md#wcag-character-keys)

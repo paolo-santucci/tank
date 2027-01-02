@@ -1,6 +1,6 @@
 # Where conventions conflict
 
-Summary: known clashes between photo-software habits, the GNOME HIG and Tank's needs. Each row gives both sides and a **suggested direction, which is a proposal**. Discuss these during specification.
+Summary: known clashes between photo-software habits, the GNOME HIG and Tank's needs. Each row gives both sides and a **suggested direction, which is a proposal**. Discuss these during specification. The GNOME side counts as a constraint [only if libadwaita is chosen](index.md#when-the-gnome-hig-applies); with another toolkit, keep the accessibility arguments and reconsider the rest.
 
 | ID | Photo-software habit | GNOME or accessibility | Suggested direction |
 | --- | --- | --- | --- |
@@ -21,5 +21,5 @@ Summary: known clashes between photo-software habits, the GNOME HIG and Tank's n
 
 1. Does one side risk a photograph, mislead about the image or exclude someone? It loses.
 2. Can both be supported without confusion? Make the accessible one the main route and the habit an extra.
-3. Otherwise prefer the platform, unless a test with real photographs shows a clear gain.
+3. Otherwise prefer the conventions of the chosen toolkit's platform, unless a test with real photographs shows a clear gain.
 4. Add a row here, and record the choice in the specification or an ADR once Paolo has decided.

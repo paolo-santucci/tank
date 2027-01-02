@@ -1,6 +1,6 @@
 # GNOME HIG digest
 
-Summary: the GNOME rules most relevant to Tank, paraphrased from the HIG source at commit `97028ea` (2026-06-20), read on 2027-01-01. The [live HIG](https://developer.gnome.org/hig/) is the authority: check it for a rule that decides something. All rules here are `hig`.
+Summary: the GNOME rules most relevant to Tank, paraphrased from the HIG source at commit `97028ea` (2026-06-20), read on 2027-01-01. The [live HIG](https://developer.gnome.org/hig/) is the authority: check it for a rule that decides something. All rules here are `hig`, and they bind Tank [only if libadwaita is chosen](index.md#when-the-gnome-hig-applies).
 
 ## Four principles
 

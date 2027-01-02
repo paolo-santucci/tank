@@ -1,6 +1,6 @@
 # Accessibility
 
-Summary: measurable minimums. WCAG 2.2 is a web standard; Tank uses levels A and AA as its target (`inference`), together with the HIG's tests.
+Summary: measurable minimums. WCAG 2.2 is a web standard; Tank uses levels A and AA as its target (`inference`), together with the HIG's tests. These targets hold whichever toolkit is chosen, including those whose only source here is the HIG.
 
 | ID | Requirement | Source |
 | --- | --- | --- |

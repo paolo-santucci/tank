@@ -13,4 +13,4 @@ For every choice that affects the user experience (layout, controls, feedback, w
 2. Cite the rules you apply by ID (for example `CTL-3`) and explain any departure.
 3. Check the result against `docs/reference/ux/review-checklist.md`.
 
-The wiki gives criteria, not decisions: Paolo's requests, `AGENTS.md`, approved specifications and accepted ADRs win over it. When new evidence appears, update the wiki by following the maintenance rules in its index. For GNOME details, the live HIG is the authority; use the GNOME HIG skill too when it is available.
+The wiki gives criteria, not decisions: Paolo's requests, `AGENTS.md`, approved specifications and accepted ADRs win over it. When new evidence appears, update the wiki by following the maintenance rules in its index. The toolkit is not chosen yet. The GNOME HIG binds Tank **only if libadwaita is chosen**: in that case the live HIG is the authority on GNOME details, and the GNOME HIG skill helps when it is available. With any other toolkit, rules based only on the HIG stop being a constraint; the toolkit-independent criteria always apply. The index explains how to tell them apart.
