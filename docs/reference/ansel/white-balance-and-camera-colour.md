@@ -25,7 +25,7 @@ Summary: why Ansel balances white twice, which adaptation it uses, and a warning
 
 - **Check WB-4 on the reference camera.** The manual does not name models. Compare the temperature derived from the E-M1 Mark III's coefficients and matrices with a known light before showing kelvin values. `inference`
 - WB-4 may affect Tank even without Ansel's code, because Tank's default matrices probably come from the same Adobe source. That origin is itself an inference in Tank's camera-colour record. `inference`
-- Ansel's adaptation stage sits on a matrix input profile. A DCP has its own white-balance, matrix and table order, set by the DNG specification. Do not insert CAT16 into that sequence by analogy. `inference`
+- Ansel's adaptation stage sits on a matrix input profile. A DCP has its own white-balance, matrix and table order, set by the DNG specification. Do not insert CAT16 into that sequence by analogy. Without a DCP, CAT16 is Tank's starting hypothesis, to be tested in M0 ([ADR 0002](../../adr/0002-camera-colour.md)). `inference`
 - WB-5 gives test images: stage lights and blue LEDs. `inference`
 
 ## Related

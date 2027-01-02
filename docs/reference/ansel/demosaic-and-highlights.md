@@ -33,7 +33,7 @@ The manual's page on highlights describes older methods, and its comparison sect
 
 ## What it means for Tank
 
-- Demosaicing is open in Tank. DEM-2 gives candidates and expected weaknesses; it contains no measurements, so it does not settle the choice. `inference`
+- Tank starts from AMaZE in detail and VNG4 in flat areas, to be confirmed against RCD+VNG4 in M1 ([MVP specification](../../specs/mvp.md)). DEM-2 names the weaknesses to look for: overshoot and cost for AMaZE, colour shifts for VNG4. It contains no measurements, so it does not settle the comparison. `inference`
 - Make the required border part of each algorithm's contract, and compare one tile against many (DEM-3). `inference`
 - HL-4 can be checked early on E-M1 Mark III files, because the source covers ORF. `inference`
 - Include real files with strong white-balance gains in any highlight test (HL-5). `inference`

@@ -16,3 +16,7 @@ Append new entries at the end. Format: `## [date] operation | subject`. Operatio
 - Notes on masks, drawing, GTK, selection, tethering, telemetry and packaging are only listed in the catalogue.
 - No finding was reproduced. WB-4 (Olympus white balance) and HL-4 (clipping level) are the first worth testing on E-M1 Mark III files.
 - A search for "DCP" in the developer notes and the topic pages of the manual found no description of how DCP profiles are applied. Use the DNG specification for that.
+
+## [2027-01-02] decision | Aligned with the approved MVP specification
+
+- Updated the notes about Tank on demosaicing, white balance, print and XMP files to match the specification and ADR 0002 and 0003, approved the same day.

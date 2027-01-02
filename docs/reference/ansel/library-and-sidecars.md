@@ -32,9 +32,9 @@ Summary: how Ansel divides the truth between its database, XMP files and the dis
 
 ## What it means for Tank
 
-- Tank reads and writes XMP, and the rule for conflicts must be explicit. LIB-2 is the simplest rule, but it loses the work of other programs without a message. Detecting the conflict and asking is an alternative. `inference`
+- Tank decided that the database is the source, that the XMP is written when the user saves, and that Tank asks when its fields in the XMP are newer ([ADR 0003](../../adr/0003-database-and-xmp.md)). LIB-2 matters for coexistence: Ansel can overwrite an XMP that Tank has changed, because its own database wins. Include this case in the tests. `inference`
 - Tank moves and renames files itself, so the image, all its sidecars and the database entry change together or not at all. Ansel's naming (LIB-3) makes the set larger than one file. `inference`
-- Decide early whether `name.xmp` and `name.ext.xmp` are both supported: two RAW files can share the first. `inference`
+- Tank writes `name.ext.xmp` and also reads `name.xmp`, as Ansel does. Two files with the same base name can share the second form, so test that case. `inference`
 - LIB-6 to LIB-8 apply to any folder tree on a network drive. `inference`
 
 ## Related

@@ -37,7 +37,7 @@ They are orders of magnitude. Another page by the same author gives about 100:1 
 
 ## What it means for Tank
 
-- PRINT-4 supports an idea already in the project: the medium's black and white are parameters of the renderer, not a correction after it. `inference`
+- Ansel prepares the print inside the tone mapper (PRINT-4). Tank decided otherwise: the tone mapper targets the calibrated display, and paper belongs to a later soft-proofing module. PRINT-4 remains useful for the method that module could use: a remapping that keeps middle grey and hue, instead of an offset. `inference`
 - The target can come from a measured paper black, from the profile's black point or from PRINT-5. They may disagree, so record which one was used. `inference`
 - Do not apply PRINT-4 and ICC black point compensation together without testing: both lift the blacks. `inference`
 - PRINT-10 is one person's experience. Tank treats fine-art print as a central requirement, so test proofing with real papers instead of adopting the opinion. `inference`
