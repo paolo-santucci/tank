@@ -12,7 +12,7 @@ pub mod words;
 
 /// Grey around the photograph, as sRGB code values (UI-2).
 pub const SURROUND: [u8; 3] = [0x77; 3];
-/// Grey of the panels, as sRGB code values (UI-2).
+/// Grey of the panels, as sRGB code values (UI-2 as it stood during the trial).
 pub const PANEL: [u8; 3] = [0x68; 3];
 /// Main text on the panels: 5.6:1 on [`PANEL`].
 pub const TEXT: [u8; 3] = [0xFF; 3];

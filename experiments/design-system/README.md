@@ -1,8 +1,8 @@
 # Design system trial
 
-The Develop screen of the [toolkit trial](../toolkit/README.md), redrawn with the [proposed design system](../../docs/design-system.md). It exists to compare three proposals on a real window. **No proposal and no toolkit is chosen here.** The photograph and its "development" are the same stand-ins as in the toolkit trial.
+The Develop screen of the [toolkit trial](../toolkit/README.md), redrawn with the [proposed design system](../../docs/design-system.md). It compared three proposals on a real window. **Paolo chose A on 2027-01-02.** The toolkit is still open. The photograph and its "development" are the same stand-ins as in the toolkit trial.
 
-| A: dark panels, mid surround | B: dark panels, dark surround | C: greys of UI-2 |
+| A: dark panels, mid surround | B: dark panels, dark surround | C: greys of UI-2 before the choice |
 | --- | --- | --- |
 | ![A](screenshots/A-dark-panels-mid-surround.png) | ![B](screenshots/B-dark-panels-dark-surround.png) | ![C](screenshots/C-spec-greys.png) |
 

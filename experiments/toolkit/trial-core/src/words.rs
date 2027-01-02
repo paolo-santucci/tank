@@ -91,7 +91,7 @@ impl Language {
             Word::Contrast => ("Contrasto", "Contrast"),
             Word::Highlights => ("Alte luci", "Highlights"),
             Word::Shadows => ("Ombre", "Shadows"),
-            Word::HighlightColour => ("Colore nelle alte luci", "Colour in highlights"),
+            Word::HighlightColour => ("Colore alte luci", "Highlight colour"),
             Word::WhitePoint => ("Punto di bianco", "White point"),
             Word::BlackPoint => ("Punto di nero", "Black point"),
             Word::Grey => ("Grigio di riferimento", "Reference grey"),

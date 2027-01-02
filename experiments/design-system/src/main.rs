@@ -486,7 +486,7 @@ fn main() {
         eprintln!("{message}");
         std::process::exit(1)
     });
-    // The proposals to compare: dark panels with a mid or a dark surround, and the greys of UI-2.
+    // The proposals to compare: dark panels with a mid or a dark surround, and the earlier greys of UI-2.
     let style = std::env::var("TRIAL_STYLE").unwrap_or_default();
     let (theme, surround) = match style.as_str() {
         "" | "dark" => (

@@ -141,7 +141,7 @@ Later modules: rating, tags, pick and reject, filters and search, denoising, sha
 ## Interface
 
 - **UI-1. Panels.** One per side, collapsible. DAM: folders on the left, information on the right. Develop: adjustments on the right. One key hides them all.
-- **UI-2. Greys.** `#777777` around the photograph and `#686868` for panels, both neutral. They go through the monitor profile and do not change with selection or pointer. To be tried on Paolo's monitor.
+- **UI-2. Greys.** `#777777` around the photograph and `#2E2E2E` for panels, both neutral. They go through the monitor profile and do not change with selection or pointer. To be tried on Paolo's monitor. Paolo changed the panels from `#686868` on 2027-01-02, choosing proposal A of the [design system](../design-system.md).
 - **UI-3. White border.** Shown around the photograph in Develop on request, with one key.
 - **UI-4. Shortcuts.** Single letters are always active, except while typing in a text field, together with standard combinations such as Ctrl+Z and Ctrl+S.
 - **UI-5. Keys.** G grid, E single view, D Develop, Z 100% or fitted, B white border, H hide panels, F2 rename, Delete removes from the library, Shift+Delete moves to the trash. Both always ask for confirmation.

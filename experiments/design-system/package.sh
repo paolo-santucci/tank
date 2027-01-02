@@ -13,7 +13,7 @@ trap 'rm -rf "$work"' EXIT
 flatpak build-init "$work/app" "$id" org.gnome.Sdk//51 org.gnome.Platform//51
 install -Dm755 -t "$work/app/files/bin" "$binaries/design-system-trial"
 install -d "$work/app/files/share/applications"
-for entry in "A:dark:dark panels, mid surround" "B:dark-surround:dark panels, dark surround" "C:mid:greys of UI-2"; do
+for entry in "A:dark:dark panels, mid surround" "B:dark-surround:dark panels, dark surround" "C:mid:earlier greys of UI-2"; do
   IFS=: read -r letter style words <<<"$entry"
   cat >"$work/app/files/share/applications/$id.$letter.desktop" <<DESKTOP
 [Desktop Entry]

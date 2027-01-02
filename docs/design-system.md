@@ -1,25 +1,25 @@
 # Design system
 
-> **Status:** Proposed. Nothing here is decided until Paolo accepts it.
+> **Status:** Proposed, except the greys and accent, which Paolo decided on 2027-01-02.
 > **Last updated:** 2027-01-02
 
 The look and behaviour shared by every Tank screen. Paolo asked for it to rest on UX principles and to take Capture One as its style reference. Rules are cited by ID from the [UX wiki](reference/ux/index.md). The values below run in a [trial of the Develop screen](../experiments/design-system/README.md).
 
 The toolkit is still open. The trial uses craft-ui because it was the densest of the three; the principles, colours and component rules hold with any toolkit, the exact sizes may not.
 
-## Decisions needed
+## Decided
 
-1. **Greys.** UI-2 in the approved [specification](specs/mvp.md) asks for `#777777` around the photograph and `#686868` for panels. A look close to Capture One needs dark panels, so it would change UI-2. The three proposals are:
+Paolo chose proposal A on 2027-01-02, and UI-2 in the [specification](specs/mvp.md) follows it.
 
-   | | Panels | Around the photograph | Accent | UI-2 |
-   | --- | --- | --- | --- | --- |
-   | **A** (recommended) | Dark `#2E2E2E` | Mid-grey `#777777` | Orange | Panels change |
-   | **B** | Dark `#2E2E2E` | Dark `#3C3C3C` | Orange | Both change |
-   | **C** | `#686868` | `#777777` | White | Unchanged |
+| | Panels | Around the photograph | Accent |
+| --- | --- | --- | --- |
+| **A, chosen** | Dark `#2E2E2E` | Mid-grey `#777777` | Orange |
+| B | Dark `#2E2E2E` | Dark `#3C3C3C` | Orange |
+| C, the earlier UI-2 | `#686868` | `#777777` | White |
 
-   A keeps the surround that UI-2 chose for judging tones and moves only the panels. B is the closest to Capture One, but a photograph looks lighter on a dark surround, which matters for work meant for print. In all three the surround can be switched in one action (COL-2), so A and B differ only in the starting state. On C's grey, orange has too little contrast for a control (about 2.3:1 against the 3:1 of ACC-2), hence the white accent.
+A has the dark panels of Capture One and keeps the mid-grey surround for judging tones: a photograph looks lighter on a dark surround, which matters for work meant for print. The surround can still be switched in one action (COL-2). On C's grey, orange has too little contrast for a control (about 2.3:1 against the 3:1 of ACC-2), hence its white accent.
 
-2. **Toolkit.** See the [toolkit trial](../experiments/toolkit/README.md).
+The [toolkit](../experiments/toolkit/README.md) is still open.
 
 ## Principles
 
@@ -46,7 +46,7 @@ No icon, asset or measured colour of Capture One is used. The greys are our own.
 
 ## Colours
 
-Proposal A. Ratios are computed by [`check-contrast.py`](../experiments/design-system/check-contrast.py) against the surface each colour sits on. Like UI-2, all greys are meant to go through the monitor profile.
+Ratios are computed by [`check-contrast.py`](../experiments/design-system/check-contrast.py) against the surface each colour sits on. Like UI-2, all greys are meant to go through the monitor profile.
 
 | Role | Value | Contrast |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ Proposal A. Ratios are computed by [`check-contrast.py`](../experiments/design-s
 | Accent | `#F08A2C` | 5.4:1 |
 | Focus ring | `#F59A45` | 6.2:1 |
 
-Proposal C swaps panels for `#686868`, bars for `#5C5C5C`, the groove for `#1A1A1A` and the accent for white. Green, yellow, red and blue are kept for messages and always come with words (ACC-3).
+Green, yellow, red and blue are kept for messages and always come with words (ACC-3).
 
 ## Type and space
 
@@ -75,8 +75,10 @@ Proposal C swaps panels for `#686868`, bars for `#5C5C5C`, the groove for `#1A1A
 | --- | --- |
 | Adjustment panel, and its inner margin | 340, 12 |
 | Distance between two adjustment lines | 26 |
-| Number | 56 |
-| Smallest slider track | 96 (about 120 in the trial) |
+| Number | 60, enough for `25000 K` |
+| Slider track | About 150 |
+
+The column of names is as wide as its longest name, so names stay short: "Colore alte luci" instead of "Colore nelle alte luci" alone gave the sliders some 30 points, after Paolo asked for longer ones.
 
 From the white balance title to the tone title this takes 275 points, against 373 in the first craft-ui screen, 580 in libcosmic and 598 in libadwaita. The whole panel fits a 1024×600 window without scrolling (WRK-10).
 
@@ -96,11 +98,11 @@ Modules follow one order in the header: arrow, title, on/off when the module has
 
 ## Open questions
 
-- **Precision of the sliders.** A name on the same line shortens the track to about 120 points, where the 2000–25000 K range moves some 190 K per point. Typing, arrows and fine steps (CTL-5) help. Alternatives: a non-linear temperature scale, a wider panel, or the name above the track, which costs height.
+- **Precision of the sliders.** With the name on the same line the track is about 150 points, where the 2000–25000 K range moves some 150 K per point. Typing, arrows and fine steps (CTL-5) help. Alternatives: a non-linear temperature scale, a wider panel, or the name above the track, which costs height.
 - **Dividers or space.** VIS-8 prefers space; the thin lines between modules save about 10 points each.
 - **Not designed yet:** grid and folder tree, dialogs, messages, empty and loading views, metadata panel, high contrast, large text and reduced motion.
 - **Light theme.** None is proposed: Develop needs a neutral, stable environment.
 
 ## Validation
 
-On Paolo's monitor: compare A, B and C, then check that the greys look neutral and that one line per adjustment is comfortable to use. The [review checklist](reference/ux/review-checklist.md) applies to each screen. Aesthetic approval is Paolo's. Once a proposal is accepted, UI-2 and this page change in the same commit.
+On Paolo's monitor: check that the greys look neutral and that one line per adjustment is comfortable to use. The [review checklist](reference/ux/review-checklist.md) applies to each screen. Aesthetic approval is Paolo's.
