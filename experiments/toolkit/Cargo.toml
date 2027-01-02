@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = ["trial-core", "cosmic-trial", "adwaita-trial"]
+# craft-ui needs patched versions of common crates, which must not reach the other two programs.
+exclude = ["craft-trial"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+trial-core = { path = "trial-core" }
+
+[profile.release]
+debug = false
+strip = true

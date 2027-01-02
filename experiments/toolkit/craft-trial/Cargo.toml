@@ -1,0 +1,40 @@
+[workspace]
+
+[package]
+name = "craft-trial"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+trial-core = { path = "../trial-core" }
+# The revision fixes the library and, through the patches below, its own versions of egui, winit and others.
+craft = { git = "https://github.com/storytold/craft-libs", rev = "2f639031b4b8ab6cec768ae3342bbe90b6b88336", features = ["ui-app", "window"] }
+# craft-ui leaves the screen reader bridge and the system clipboard to the application.
+eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard"] }
+egui = { version = "0.37", default-features = false }
+
+[profile.release]
+debug = false
+strip = true
+
+# craft-ui does not build against the published versions of these crates. A dependency cannot carry its own
+# patches, so these entries repeat the ones of craft-libs that this program reaches, at the revision above.
+[patch.crates-io]
+ecolor = { git = "https://github.com/storytold/egui.git", rev = "1934b1694837761c72bc078cf4ea737ff24d76aa" }
+emath = { git = "https://github.com/storytold/egui.git", rev = "1934b1694837761c72bc078cf4ea737ff24d76aa" }
+epaint = { git = "https://github.com/storytold/egui.git", rev = "1934b1694837761c72bc078cf4ea737ff24d76aa" }
+epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "1934b1694837761c72bc078cf4ea737ff24d76aa" }
+egui = { git = "https://github.com/storytold/egui.git", rev = "1934b1694837761c72bc078cf4ea737ff24d76aa" }
+egui-winit = { git = "https://github.com/storytold/egui.git", rev = "1934b1694837761c72bc078cf4ea737ff24d76aa" }
+egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "1934b1694837761c72bc078cf4ea737ff24d76aa" }
+egui_glow = { git = "https://github.com/storytold/egui.git", rev = "1934b1694837761c72bc078cf4ea737ff24d76aa" }
+eframe = { git = "https://github.com/storytold/egui.git", rev = "1934b1694837761c72bc078cf4ea737ff24d76aa" }
+winit = { git = "https://github.com/storytold/winit.git", rev = "b760984a9ed185e0ad3458b5f958f03a05a4cc61" }
+hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "2f639031b4b8ab6cec768ae3342bbe90b6b88336" }
+hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "2f639031b4b8ab6cec768ae3342bbe90b6b88336" }
+linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "2f639031b4b8ab6cec768ae3342bbe90b6b88336" }
+skrifa = { git = "https://github.com/storytold/craft-libs", rev = "2f639031b4b8ab6cec768ae3342bbe90b6b88336" }
+simplecss = { git = "https://github.com/storytold/craft-libs", rev = "2f639031b4b8ab6cec768ae3342bbe90b6b88336" }
+usvg = { git = "https://github.com/storytold/craft-libs", rev = "2f639031b4b8ab6cec768ae3342bbe90b6b88336" }

@@ -1,0 +1,18 @@
+[package]
+name = "cosmic-trial"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+trial-core = { workspace = true }
+libcosmic = { git = "https://github.com/pop-os/libcosmic", rev = "c1ca50198dd59020a9643ab30dd6480a63933d73", default-features = false, features = [
+    "winit",
+    "tokio",
+    "a11y",
+    "wayland",
+    "x11",
+    "multi-window",
+    "wgpu",
+] }

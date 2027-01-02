@@ -1,0 +1,39 @@
+{
+  "schema": "craft-design-theme",
+  "schema_version": 1,
+  "id": "user.tank-trial",
+  "name": "Tank trial",
+  "version": 1,
+  "variants": "dark",
+  "contrast_intent": "standard",
+  "seeds": {
+    "accent": "#ffffff",
+    "neutral": "#686868",
+    "status": { "bad": "#ff6259", "good": "#3fd6b8", "info": "#9ec1ff", "warn": "#ffc14d" }
+  },
+  "shape": null,
+  "dark": {
+    "accent.fill": "#141414",
+    "accent.fill_hover": "#000000",
+    "accent.fill_pressed": "#000000",
+    "accent.indicator": "#ffffff",
+    "line.border": "#5a5a5a",
+    "line.divider": "#5a5a5a",
+    "line.focus": "#ffffff",
+    "state.hover": "#747474",
+    "state.pressed": "#141414",
+    "state.selected": "#141414",
+    "surface.background": "#686868",
+    "surface.canvas": "#777777",
+    "surface.chrome": "#686868",
+    "surface.control": "#565656",
+    "surface.panel": "#686868",
+    "surface.raised": "#4a4a4a",
+    "surface.sunken": "#141414",
+    "text.faint": "#eaeaea",
+    "text.muted": "#eaeaea",
+    "text.normal": "#ffffff",
+    "text.on_accent_fill": "#ffffff",
+    "text.on_accent_indicator": "#141414"
+  }
+}
