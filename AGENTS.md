@@ -4,7 +4,7 @@ Instructions for coding agents working in this repository. The engineering rules
 
 ## Project status
 
-Tank is a RAW photo manager and developer for Linux, built around a scene-referred engine. The [MVP specification](docs/specs/mvp.md) was approved on 2027-01-02, but there is no application code, Cargo workspace, CI or development container yet. Do not start application code until Paolo asks for it. Update this section when that changes.
+Tank is a RAW photo manager and developer for Linux, built around a scene-referred engine. The [MVP specification](docs/specs/mvp.md) was approved on 2027-01-02, but there is no application code, Cargo workspace, CI or development container yet. The M0 experiments live in [`experiments/`](experiments/README.md), each with its own Cargo workspace; application code must not depend on them. Do not start application code until Paolo asks for it. Update this section when that changes.
 
 Decisions come from Paolo only. Never present a proposal as a decision, and label anything unsettled as a hypothesis, alternative, open question or experiment.
 

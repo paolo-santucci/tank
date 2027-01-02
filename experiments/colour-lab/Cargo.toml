@@ -1,0 +1,23 @@
+[package]
+name = "colour-lab"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+description = "Milestone M0 experiments on colour and tone. Not part of the Tank application."
+
+# The laboratory is not a member of any future application workspace.
+[workspace]
+
+[dependencies]
+# RAW decoding, decided in ADR 0001. Pinned because the project is young.
+flashraw = "=0.7.3"
+# PNG encoder for comparison images (MIT or Apache-2.0).
+png = "0.18"
+
+[profile.dev]
+opt-level = 2
+
+[lints.clippy]
+excessive_precision = "allow" # Published constants are kept as published.
+needless_range_loop = "allow" # Index loops mirror the matrix notation.

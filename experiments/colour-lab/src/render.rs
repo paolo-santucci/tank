@@ -1,0 +1,344 @@
+//! Tone renderers. Each one turns scene-linear Rec.2020 (D65, middle grey at
+//! 0.18) into display-linear RGB from 0 to 1. They are alternatives: an image goes
+//! through exactly one.
+//!
+//! A and B share the tone curve, the treatment of negative input and the soft
+//! gamut limit, so that a comparison shows their colour models and nothing else.
+
+use std::path::Path;
+
+use crate::curve::Curve;
+use crate::math::{Mat3, Vec3, lerp, scale};
+use crate::perceptual::{Cam16, Polar};
+use crate::spaces::RgbSpace;
+
+/// Largest scene value kept: 2^16, far above any sensor.
+const SCENE_MAX: f64 = 65536.0;
+
+/// Colour treatment shared by A and B, and the gamut limit of the per-channel curve.
+#[derive(Clone, Copy, Debug)]
+pub struct Colour {
+    /// Exponent of the soft gamut limit. Lower starts to remove chroma earlier and
+    /// hides the gamut boundary better; higher keeps more chroma in the midtones.
+    pub limit_power: f64,
+    /// Chroma removed towards white, from 0 (none) to 1: "colour in highlights".
+    pub highlight_fade: f64,
+}
+
+impl Default for Colour {
+    fn default() -> Self {
+        Colour {
+            limit_power: 4.0,
+            highlight_fade: 0.0,
+        }
+    }
+}
+
+pub enum Method {
+    /// Renderer A: the curve acts on luminance and the RGB ratios are kept.
+    A(Curve),
+    /// Renderer B: the curve acts on CAM16 J; hue is kept, chroma follows J.
+    B(Curve, Cam16),
+    /// Reference: the same curve on each Rec.2020 channel.
+    PerChannel(Curve),
+    /// Reference: AgX, default look.
+    AgX,
+    /// Reference: the official ACES 2.0 SDR transform, baked to a table.
+    Aces2(Vec<f32>),
+}
+
+pub struct Renderer {
+    pub name: &'static str,
+    method: Method,
+    colour: Colour,
+    scene: RgbSpace,
+    display: RgbSpace,
+    to_display: Mat3,
+}
+
+impl Renderer {
+    pub fn new(name: &'static str, method: Method, colour: Colour, display: RgbSpace) -> Self {
+        let scene = RgbSpace::rec2020();
+        Renderer {
+            name,
+            method,
+            colour,
+            scene,
+            display,
+            to_display: scene.to(&display),
+        }
+    }
+
+    pub fn render(&self, rgb: Vec3) -> Vec3 {
+        let rgb = lift_negatives(&self.scene, rgb);
+        match &self.method {
+            Method::A(curve) => self.render_a(curve, rgb),
+            Method::B(curve, cam) => self.render_b(curve, cam, rgb),
+            Method::PerChannel(curve) => {
+                let display = self.to_display.apply(rgb.map(|v| curve.apply(v)));
+                self.limit_linear(display)
+            }
+            Method::AgX => agx(&self.scene, rgb).map(|v| v.clamp(0.0, 1.0)),
+            Method::Aces2(table) => aces2(table, rgb).map(|v| v.clamp(0.0, 1.0)),
+        }
+    }
+
+    fn render_a(&self, curve: &Curve, rgb: Vec3) -> Vec3 {
+        let y = self.scene.luminance(rgb);
+        if y <= 0.0 {
+            return [0.0; 3];
+        }
+        let target = curve.apply(y);
+        let display = self.to_display.apply(scale(rgb, target / y));
+        let kept = self.chroma_kept(target);
+        self.limit_linear(lerp([target; 3], display, kept))
+    }
+
+    fn render_b(&self, curve: &Curve, cam: &Cam16, rgb: Vec3) -> Vec3 {
+        let input = cam.forward(self.scene.to_xyz.apply(rgb));
+        if input.l <= 0.0 {
+            return [0.0; 3];
+        }
+        let target = curve.apply(cam.luminance_from_j(input.l));
+        let j = cam.j_from_luminance(target);
+        // M grows with the square root of J at constant chromaticity, so this
+        // factor keeps the saturation of the scene through the curve.
+        let m = input.c * (j / input.l).sqrt() * self.chroma_kept(target);
+        let limit = self.largest_chroma(cam, j, input.h);
+        let m = if limit > 0.0 {
+            limit * self.soft_limit(m / limit)
+        } else {
+            0.0
+        };
+        let display = cam.inverse(Polar {
+            l: j,
+            c: m,
+            h: input.h,
+        });
+        // The limit comes from a bisection: remove its rounding error only.
+        self.display
+            .from_xyz
+            .apply(display)
+            .map(|v| v.clamp(0.0, 1.0))
+    }
+
+    /// Largest CAM16 M inside the display gamut for this J and h, by bisection.
+    fn largest_chroma(&self, cam: &Cam16, j: f64, h: f64) -> f64 {
+        let inside = |m: f64| {
+            let rgb = self
+                .display
+                .from_xyz
+                .apply(cam.inverse(Polar { l: j, c: m, h }));
+            rgb.iter().all(|v| (-1e-6..=1.0 + 1e-6).contains(v))
+        };
+        let (mut lo, mut hi) = (0.0, 150.0);
+        for _ in 0..24 {
+            let mid = (lo + hi) / 2.0;
+            if inside(mid) { lo = mid } else { hi = mid }
+        }
+        lo
+    }
+
+    /// Smooth, strictly increasing limit: about `d` near zero, 1 at infinity.
+    fn soft_limit(&self, d: f64) -> f64 {
+        let p = self.colour.limit_power;
+        d / (1.0 + d.powf(p)).powf(1.0 / p)
+    }
+
+    fn chroma_kept(&self, target: f64) -> f64 {
+        1.0 - self.colour.highlight_fade * target * target
+    }
+
+    /// Compress towards the grey of the same luminance until the display can show it.
+    fn limit_linear(&self, rgb: Vec3) -> Vec3 {
+        let y = self.display.luminance(rgb).clamp(0.0, 1.0);
+        // Distance to the boundary along the line from grey: 1 is on the boundary.
+        let distance = rgb
+            .iter()
+            .map(|&v| {
+                if v > y {
+                    (v - y) / (1.0 - y)
+                } else {
+                    (y - v) / y
+                }
+            })
+            .fold(0.0, f64::max);
+        if !distance.is_finite() {
+            return [y; 3];
+        }
+        if distance <= 0.0 {
+            return rgb;
+        }
+        lerp([y; 3], rgb, self.soft_limit(distance) / distance).map(|v| v.clamp(0.0, 1.0))
+    }
+}
+
+/// Bring negative components to zero by mixing in grey of the same luminance.
+///
+/// NaN becomes zero and infinity the largest scene value. A colour of zero or
+/// negative luminance has no meaningful hue and becomes black.
+pub fn lift_negatives(space: &RgbSpace, rgb: Vec3) -> Vec3 {
+    let rgb = rgb.map(|v| {
+        if v.is_nan() {
+            0.0
+        } else {
+            v.clamp(-SCENE_MAX, SCENE_MAX)
+        }
+    });
+    let lowest = rgb.iter().copied().fold(f64::INFINITY, f64::min);
+    if lowest >= 0.0 {
+        return rgb;
+    }
+    let y = space.luminance(rgb);
+    if y <= 0.0 {
+        return [0.0; 3];
+    }
+    lerp([y; 3], rgb, y / (y - lowest)).map(|v| v.max(0.0))
+}
+
+/// AgX as published in Filament and three.js 0.188 (MIT), after Troy Sobotka.
+fn agx(scene: &RgbSpace, rgb: Vec3) -> Vec3 {
+    const INSET: Mat3 = Mat3([
+        [0.856627153315983, 0.0951212405381588, 0.0482516061458583],
+        [0.137318972929847, 0.761241990602591, 0.101439036467562],
+        [0.11189821299995, 0.0767994186031903, 0.811302368396859],
+    ]);
+    const OUTSET: Mat3 = Mat3([
+        [
+            1.1271005818144368,
+            -0.11060664309660323,
+            -0.016493938717834573,
+        ],
+        [
+            -0.1413297634984383,
+            1.157823702216272,
+            -0.016493938717834257,
+        ],
+        [
+            -0.14132976349843826,
+            -0.11060664309660294,
+            1.2519364065950405,
+        ],
+    ]);
+    const MIN_EV: f64 = -12.47393;
+    const MAX_EV: f64 = 4.026069;
+    let sigmoid = |v: f64| {
+        let x = ((v.max(1e-10).log2() - MIN_EV) / (MAX_EV - MIN_EV)).clamp(0.0, 1.0);
+        let high = ((15.5 * x * x - 40.14 * x) * x + 31.96 * x) * x * x * x;
+        high - 6.868 * x.powi(3) + 0.4298 * x * x + 0.1191 * x - 0.00232
+    };
+    let encoded = OUTSET.apply(INSET.apply(rgb).map(sigmoid));
+    let linear = encoded.map(|v| v.max(0.0).powf(2.2));
+    scene.to(&RgbSpace::rec709()).apply(linear)
+}
+
+const LUT_SIZE: usize = 65;
+const LUT_EV: (f64, f64) = (-12.0, 8.0);
+
+/// Read the table written by `tools/bake_aces2.py`, if it has been baked.
+pub fn load_aces2(path: &Path) -> Option<Vec<f32>> {
+    let bytes = std::fs::read(path).ok()?;
+    let (words, rest) = bytes.as_chunks::<4>();
+    let complete = rest.is_empty() && words.len() == LUT_SIZE.pow(3) * 3;
+    complete.then(|| words.iter().map(|w| f32::from_le_bytes(*w)).collect())
+}
+
+/// Trilinear lookup of the baked ACES 2.0 table.
+fn aces2(table: &[f32], rgb: Vec3) -> Vec3 {
+    let last = (LUT_SIZE - 1) as f64;
+    let position = rgb.map(|v| {
+        let ev = (v.max(1e-9) / 0.18).log2();
+        ((ev - LUT_EV.0) / (LUT_EV.1 - LUT_EV.0) * last).clamp(0.0, last)
+    });
+    let base = position.map(|p| (p as usize).min(LUT_SIZE - 2));
+    let mut out = [0.0; 3];
+    for corner in 0..8 {
+        let offset = [corner & 1, (corner >> 1) & 1, corner >> 2];
+        let mut weight = 1.0;
+        for i in 0..3 {
+            let t = position[i] - base[i] as f64;
+            weight *= if offset[i] == 1 { t } else { 1.0 - t };
+        }
+        let index = (base[0] + offset[0])
+            + LUT_SIZE * ((base[1] + offset[1]) + LUT_SIZE * (base[2] + offset[2]));
+        for i in 0..3 {
+            out[i] += weight * f64::from(table[3 * index + i]);
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::curve::{Axis, CurveParams};
+
+    fn renderers() -> Vec<Renderer> {
+        let curve = Curve::pivot(Axis::Lightness, &CurveParams::default()).unwrap();
+        let display = RgbSpace::rec709();
+        vec![
+            Renderer::new("A", Method::A(curve), Colour::default(), display),
+            Renderer::new(
+                "B",
+                Method::B(curve, Cam16::dim_surround()),
+                Colour::default(),
+                display,
+            ),
+            Renderer::new(
+                "per channel",
+                Method::PerChannel(curve),
+                Colour::default(),
+                display,
+            ),
+            Renderer::new("AgX", Method::AgX, Colour::default(), display),
+        ]
+    }
+
+    #[test]
+    fn output_is_always_displayable() {
+        let values = [f64::NAN, f64::INFINITY, -1.0, 0.0, 1e-6, 0.18, 1.0, 40.0];
+        for r in renderers() {
+            for red in values {
+                for green in values {
+                    for blue in values {
+                        let out = r.render([red, green, blue]);
+                        assert!(
+                            out.iter().all(|v| (0.0..=1.0).contains(v)),
+                            "{} {red} {green} {blue}: {out:?}",
+                            r.name
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn grey_stays_grey_and_keeps_its_level() {
+        for r in renderers() {
+            for ev in -8..=8 {
+                let out = r.render([0.18 * f64::from(ev).exp2(); 3]);
+                let spread = (out[0] - out[1]).abs().max((out[2] - out[1]).abs());
+                assert!(spread < 2e-3, "{} at {ev} EV: {out:?}", r.name);
+            }
+        }
+        for r in &renderers()[..3] {
+            assert!((r.render([0.18; 3])[1] - 0.18).abs() < 1e-5, "{}", r.name);
+        }
+    }
+
+    /// TONE-8 of the Ansel wiki: a shipped renderer turned pure blue into black.
+    #[test]
+    fn rec2020_primaries_never_turn_black() {
+        for r in renderers() {
+            for channel in 0..3 {
+                for ev in -2..=8 {
+                    let mut rgb = [0.0; 3];
+                    rgb[channel] = 0.18 * f64::from(ev).exp2();
+                    let out = r.render(rgb);
+                    assert!(out.iter().any(|&v| v > 1e-3), "{} {channel} {ev}", r.name);
+                }
+            }
+        }
+    }
+}
