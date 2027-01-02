@@ -37,6 +37,10 @@ const USAGE: &str = "usage:
                      [--bleach no|low|medium|high|extra] [--preservation N] [--landing N] [--toe N]
                                         render a RAW file with every candidate";
 
+/// Landing and toe that Paolo chose on photographs. The synthetic measurements keep the
+/// defaults of `CurveParams`, so that the recorded figures stay comparable.
+const CHOSEN_ENDS: (f64, f64) = (0.5, 3.0);
+
 /// Shipped variant and hue control of filmic v8, as the manual of Ansel states them.
 const FILMIC: (Bleach, f64) = (Bleach::Low, 0.0);
 
@@ -123,8 +127,7 @@ fn develop(file: &Path, folder: &Path, options: &[&str]) -> Result<(), String> {
     let mut matched = false;
     let (mut bleach, mut preservation) = FILMIC;
     let mut white = None;
-    let mut landing = 0.0;
-    let mut toe = CurveParams::default().toe;
+    let (mut landing, mut toe) = CHOSEN_ENDS;
     let mut rest = options.iter();
     while let Some(option) = rest.next() {
         let mut value = || rest.next().ok_or(format!("{option} needs a value"));
