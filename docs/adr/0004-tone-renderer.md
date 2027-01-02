@@ -26,7 +26,7 @@ Renderer A stays in the laboratory as a reference and does not enter the applica
 
 ## Consequences
 
-- B costs about 9 to 12 times as much as A: 5.0 against 0.6 µs per pixel with the hue shift on, 4.7 against 0.4 without, on one thread of a 2.3 GHz Xeon, in `f64` and without optimization. Most of it is probably the search for the display gamut limit, which the application should replace with a table or a closed form.
+- B costs about 9 times as much as A and 16 times as much as filmic v8: 5.3, 0.6 and 0.34 µs per pixel in the laboratory, on one thread of a 2.3 GHz Xeon, in `f64` and without optimization. About three quarters of it is the search for the display gamut limit. Without that search B takes about 1.3 µs, so the application should replace it with a table or a closed form.
 - Keeping the hue turns a bright orange into salmon pink. The hue shift exists for this, and it is one more control: DEV-8 does not list it, so the specification needs a change.
 - A full landing at white needs a white point above about +3.8 EV at the starting contrast of 1.2. Below that Tank must reduce it, as the laboratory does.
 - The 99.5 percentile white of DEV-26 cuts off the sun when it covers little of the frame. That rule needs its own decision.
